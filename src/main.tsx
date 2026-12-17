@@ -15,7 +15,12 @@ import type {
   Edit,
   Entry,
 } from "../desktop-src/model";
-import { groups, type Workspace } from "../desktop-src/workspace";
+import {
+  groups,
+  dock,
+  type Zone,
+  type Workspace,
+} from "../desktop-src/workspace";
 import { Panels, Handle } from "./panels";
 import { Tree } from "./tree";
 import { forget, language } from "./editor";
@@ -64,7 +69,11 @@ function App() {
       .querySelector(".active .selected")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [session.active, ws?.focus, doc?.name]);
-  async function run(cmd: Command, id = doc?.id) {
+  async function run(
+    cmd: Command,
+    id = doc?.id,
+    drop?: [string, string, Zone, string?],
+  ) {
     const root = document.getElementById("root")!;
     if (root.inert) return;
     root.inert = true;
@@ -74,6 +83,8 @@ function App() {
       if (reply.session) {
         const next = reply.session;
         set(next);
+        if (drop && ws)
+          update(dock(ws, next.active, drop[1], drop[2], drop[3]));
         if (cmd === "close" && id && !next.docs.some((d) => d.id === id))
           requestAnimationFrame(() => forget(id));
       }
@@ -207,6 +218,7 @@ function App() {
           ws={ws}
           update={update}
           docs={session.docs}
+          fileDrop={(...args) => run("file", args[0], args)}
           run={run}
           edit={edit}
         />

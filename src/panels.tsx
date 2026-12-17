@@ -21,6 +21,9 @@ import {
   replace,
   remove,
   group,
+  dock,
+  zone,
+  type Zone,
 } from "../desktop-src/workspace";
 import { Editor, language } from "./editor";
 export function FileIcon({ name }: { name: string }) {
@@ -70,6 +73,7 @@ export function Handle({
   );
 }
 type Props = {
+  fileDrop: (id: string, target: string, side: Zone, before?: string) => void;
   panel: Panel;
   ws: Workspace;
   docs: Doc[];
@@ -79,7 +83,7 @@ type Props = {
 };
 export function Panels(props: Props) {
   const { panel, ws, docs, update, run, edit } = props;
-  const [over, setOver] = useState(false);
+  const [over, setOver] = useState<Zone>();
   if ("axis" in panel) {
     const column = panel.axis === "column";
     const template =
@@ -134,49 +138,54 @@ export function Panels(props: Props) {
       }),
     });
   }
-  function move(id: string, before?: string) {
-    const next = structuredClone(ws);
-    const all = groups(next.root);
-    const source = all.find((g) => g.tabs.includes(id));
-    if (!source || before === id) return;
-    source.tabs = source.tabs.filter((t) => t !== id);
-    if (source.selected === id) source.selected = source.tabs[0] ?? "";
-    const dest = all.find((g) => g.id === panel.id)!;
-    dest.tabs.splice(
-      before ? dest.tabs.indexOf(before) : dest.tabs.length,
-      0,
-      id,
+  function destination(e: React.DragEvent<HTMLElement>): Zone {
+    const editor = e.currentTarget;
+    const tabs = editor.querySelector("nav")!.getBoundingClientRect();
+    const bounds = editor.getBoundingClientRect();
+    if (e.clientY < tabs.bottom) return "center";
+    return zone(
+      (e.clientX - bounds.left) / bounds.width,
+      (e.clientY - tabs.bottom) / (bounds.bottom - tabs.bottom),
     );
-    dest.selected = id;
-    next.focus = dest.id;
-    update(next);
   }
   return (
     <section
       data-group={panel.id}
-      className={(active ? "active " : "") + (over ? "over" : "")}
+      className={active ? "active" : ""}
       onFocusCapture={focus}
       onMouseDown={focus}
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("application/x-vnp")) {
+      onDragOverCapture={(e) => {
+        if (
+          e.dataTransfer.types.some(
+            (t) => t === "application/x-vnp" || t === "application/x-vnp-file",
+          )
+        ) {
           e.preventDefault();
-          setOver(true);
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = "move";
+          setOver(destination(e));
         }
       }}
       onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node))
+          setOver(undefined);
       }}
       onDropCapture={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        setOver(false);
-        move(
-          e.dataTransfer.getData("application/x-vnp"),
-          (e.target as HTMLElement).closest<HTMLElement>("[data-tab]")?.dataset
-            .tab,
-        );
+        setOver(undefined);
+        const before = (e.target as HTMLElement).closest<HTMLElement>(
+          "[data-tab]",
+        )?.dataset.tab;
+        const file = e.dataTransfer.getData("application/x-vnp-file");
+        const tab = e.dataTransfer.getData("application/x-vnp");
+        const side = destination(e);
+        if (file) props.fileDrop(file, panel.id, side, before);
+        else if (docs.some((d) => d.id === tab && !d.closed))
+          update(dock(ws, tab, panel.id, side, before));
       }}
     >
+      {over && <div className={"drop " + over} />}{" "}
       <nav>
         <div className="tabs">
           {panel.tabs.map((id) => {

@@ -27,3 +27,30 @@ test("reconcile missing and duplicate documents in nested groups", () => {
   ws.root.ratio = NaN;
   assert.throws(() => validate(ws));
 });
+test("dock at edges, break corner ties horizontally and collapse empty groups", () => {
+  const { zone, dock } = require("../desktop/workspace");
+  assert.deepEqual(
+    [
+      [0, 0],
+      [1, 1],
+      [0.3, 0.01],
+      [0.4, 0.95],
+      [0.5, 0.5],
+    ].map((p) => zone(...p)),
+    ["left", "right", "top", "bottom", "center"],
+  );
+  const ws = restore(session);
+  ws.root.mode = "visual";
+  for (const side of ["left", "right", "top", "bottom"]) {
+    const moved = dock(ws, "b", ws.focus, side);
+    assert.equal(groups(moved.root).length, 2);
+    assert.equal(
+      groups(moved.root).find((g) => g.id === moved.focus).mode,
+      "visual",
+    );
+    assert.deepEqual(dock(moved, "b", ws.focus, "center").root.tabs, [
+      "a",
+      "b",
+    ]);
+  }
+});

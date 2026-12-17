@@ -3,9 +3,10 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const os = require("node:os");
 const assert = require("node:assert/strict");
-const executablePath = path.resolve(
-  "release/phase2/Visual NotePad-win32-x64/Visual NotePad.exe",
-);
+const dev = process.argv.includes("--dev");
+const executablePath = dev
+  ? require("electron")
+  : path.resolve("release/phase3/Visual NotePad-win32-x64/Visual NotePad.exe");
 async function run() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vnp-ui-"));
   const file = path.join(dir, "sample.php");
@@ -15,7 +16,7 @@ async function run() {
     const startTime = performance.now();
     app = await _electron.launch({
       executablePath,
-      args: ["--user-data-dir=" + dir],
+      args: ["--user-data-dir=" + dir, ...(dev ? ["."] : [])],
       timeout: 20000,
     });
     page = await app.firstWindow();
@@ -68,6 +69,12 @@ async function run() {
     await page.keyboard.insertText(" extra");
     await page.getByText(/Borrador protegido/).waitFor();
     await memory();
+    const snapshotBeforeKill = await page.evaluate(
+      async () => (await window.notes.run("session")).session,
+    );
+    assert.ok(
+      snapshotBeforeKill.docs.some((doc) => doc.text.includes("saved extra")),
+    );
     const closed = require("node:events").once(app.process(), "exit");
     require("node:child_process").execFileSync("taskkill", [
       "/F",
@@ -78,6 +85,12 @@ async function run() {
     await closed;
     await require("node:timers/promises").setTimeout(2500);
     await start();
+    assert.deepEqual(
+      await page.evaluate(
+        async () => (await window.notes.run("session")).session,
+      ),
+      snapshotBeforeKill,
+    );
     await page.getByText(/saved extra/).waitFor();
     assert.equal(await fs.readFile(file, "utf8"), "<?php\r\n// saved");
     await fs.writeFile(file, "changed");
@@ -117,6 +130,15 @@ async function run() {
     await page.getByTitle("Menú").click();
     await page.locator("#menu").getByText("Abrir archivo").waitFor();
     await page.keyboard.press("Escape");
+    const section = page.locator("section").first();
+    await page
+      .locator("aside")
+      .getByText("copy.txt")
+      .dragTo(section, { targetPosition: { x: 12, y: 150 } });
+    await page.locator("section").nth(1).waitFor();
+    await page.locator("nav").getByText("sample.php").dragTo(section);
+    await page.locator("section").nth(1).waitFor({ state: "detached" });
+    assert.equal(await page.locator("[data-tab]").count(), 2);
     await page.getByTitle("Dividir a la derecha").click();
     await page
       .locator("nav")
@@ -129,10 +151,23 @@ async function run() {
     await page.locator("section").last().locator(".cm-content").click();
     await page.keyboard.press("Control+End");
     await page.keyboard.insertText(" right");
-    await page.locator(".active").getByTitle("Dividir abajo").click();
     await page.locator(".active").getByTitle("Nuevo documento").click();
     await page.locator(".active .cm-content").waitFor();
     await page.keyboard.insertText("bottom");
+    const right = page.locator("section").last();
+    const box = await right.boundingBox();
+    await page
+      .locator("nav")
+      .getByText("Sin título")
+      .dragTo(right, { targetPosition: { x: 100, y: box.height - 8 } });
+    await page.locator("section").nth(2).waitFor();
+    await page.keyboard.press("Control+z");
+    await page
+      .locator(".active .cm-content")
+      .getByText("bottom")
+      .waitFor({ state: "detached" });
+    await page.keyboard.press("Control+y");
+    await page.locator(".active .cm-content").getByText("bottom").waitFor();
     await page.getByTitle("Tema claro").click();
     for (const handle of await page.getByRole("separator").all()) {
       const box = await handle.boundingBox();

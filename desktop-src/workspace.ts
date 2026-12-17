@@ -1,5 +1,53 @@
 import type { Session } from "./model";
 export type Mode = "code" | "visual" | "split";
+export type Zone = "left" | "right" | "top" | "bottom" | "center";
+export function zone(x: number, y: number): Zone {
+  const horizontal = Math.min(x, 1 - x),
+    vertical = Math.min(y, 1 - y);
+  if (Math.min(horizontal, vertical) > 0.24) return "center";
+  if (horizontal <= vertical) return x < 0.5 ? "left" : "right";
+  return y < 0.5 ? "top" : "bottom";
+}
+export function dock(
+  ws: Workspace,
+  id: string,
+  target: string,
+  side: Zone,
+  before?: string,
+) {
+  const next = structuredClone(ws);
+  const all = groups(next.root);
+  const source = all.find((g) => g.tabs.includes(id));
+  const dest = all.find((g) => g.id === target);
+  if (!dest || before === id) return ws;
+  if (source) {
+    source.tabs = source.tabs.filter((t) => t !== id);
+    if (source.selected === id) source.selected = source.tabs[0] ?? "";
+    if (source !== dest && !source.tabs.length)
+      next.root = remove(next.root, source.id);
+  }
+  let result = dest;
+  if (side !== "center" && dest.tabs.length) {
+    result = group();
+    const first = side === "left" || side === "top";
+    next.root = replace(next.root, target, {
+      id: crypto.randomUUID(),
+      axis: side === "left" || side === "right" ? "row" : "column",
+      ratio: 0.5,
+      a: first ? result : dest,
+      b: first ? dest : result,
+    });
+  }
+  if (source) result.mode = source.mode ?? "code";
+  result.tabs.splice(
+    before ? result.tabs.indexOf(before) : result.tabs.length,
+    0,
+    id,
+  );
+  result.selected = id;
+  next.focus = result.id;
+  return next;
+}
 export type Group = {
   id: string;
   tabs: string[];

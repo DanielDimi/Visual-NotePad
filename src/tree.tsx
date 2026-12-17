@@ -16,6 +16,11 @@ export function Tree({
     <React.Fragment key={e.id}>
       <button
         title={e.name}
+        draggable={!e.folder}
+        onDragStart={(event) => {
+          event.dataTransfer.setData("application/x-vnp-file", e.id);
+          event.dataTransfer.effectAllowed = "move";
+        }}
         onClick={async () => {
           if (!e.folder) return open(e.id);
           const result = expanded[e.id]
