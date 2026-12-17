@@ -1,6 +1,17 @@
 # Visual NotePad
 
-Editor local para Windows x64. La Fase 1 incluye edición de texto por pestañas, explorador de una carpeta a la vez, guardado explícito y recuperación básica de sesión. Markdown se edita en modo fuente.
+Editor local para Windows x64 en Fase 1.1. Incluye edición de texto por grupos, explorador de una carpeta a la vez, guardado explícito y recuperación de sesión. Markdown se edita en modo fuente.
+
+## Espacio de trabajo
+
+Abre el menú junto a **VNP** para crear, abrir, guardar o cerrar documentos. El botón lateral pliega el explorador. Arrastra su borde para cambiar el ancho. La luna y el sol alternan los temas.
+
+1. Pulsa **+** en la fila de pestañas del grupo donde quieres crear un documento.
+2. Usa **Dividir a la derecha** o **Dividir abajo** para añadir otro editor. Puedes repetir la operación dentro de cualquier grupo y arrastrar cada separador.
+3. Arrastra una pestaña hasta otro grupo o sobre otra pestaña para insertarla delante. Cada documento ocupa una sola pestaña. **Unir grupo** traslada sus pestañas al primer grupo restante.
+4. Selecciona el editor que quieres guardar. La barra inferior refleja el documento activo. Al salir se conservan las divisiones, pestañas, selecciones, grupo activo, tema y ancho y visibilidad del explorador. Para volver a navegar por una carpeta, ábrela de nuevo.
+
+La sesión anterior se importa en un grupo. El árbol de distribución contiene identificadores y proporciones. El texto sigue en el modelo de documentos. Cada panel aloja una vista de CodeMirror y define el ámbito de la futura barra flotante. La edición visual queda pendiente de aprobación de la Fase 2.
 
 ## Instalación y uso
 
@@ -48,3 +59,17 @@ Windows x64, Intel Core i5-1334U, Electron 45.8.1. Tres perfiles temporales nuev
 | --- | ---: | ---: |
 | Documento nuevo | 350,4 MiB | 182,6 MiB |
 | Borrador y PHP editado | 364,7 MiB | 224,4 MiB |
+
+## Mediciones de la Fase 1.1
+
+Se repitió el mismo recorrido empaquetado con tres perfiles nuevos. Los tiempos hasta el editor fueron 1693, 927 y 776 ms. Las cifras siguientes son medianas. El estado de la caché y la carga del equipo pueden influir especialmente en el arranque.
+
+| Métrica | Fase 1 | Fase 1.1 |
+| --- | ---: | ---: |
+| Arranque | 1767 ms | 927 ms |
+| Memoria privada con documento nuevo | 182,6 MiB | 178,2 MiB |
+| Memoria privada con borrador y PHP | 224,4 MiB | 221,9 MiB |
+| Conjunto de trabajo con documento nuevo | 350,4 MiB | 349,1 MiB |
+| Conjunto de trabajo con borrador y PHP | 364,7 MiB | 365,8 MiB |
+
+La comparación mantiene un solo grupo para reproducir la carga inicial. Después de medir, la prueba de escritorio divide el espacio en tres grupos, mueve una pestaña, modifica los documentos, redimensiona paneles y explorador, cambia el tema y verifica la restauración y la unión de grupos.

@@ -83,6 +83,17 @@ Stack candidato: Electron + React + TypeScript + Vite. Permite reutilizar conoci
 - Mostrar estados de guardado, errores y cambios pendientes.
 - Verificar funcionamiento local.
 
+### Fase 1.1 — Interfaz y grupos de edición
+
+El boceto y la segunda referencia sitúan la marca VNP y el menú a la izquierda de la barra de ventana, el árbol de archivos en el lateral y una fila de pestañas con botón de creación en cada grupo.
+
+- Permitir dividir a la derecha y debajo, combinar las dos direcciones y ajustar cada proporción arrastrando el separador.
+- Editar documentos diferentes en paralelo, mover pestañas entre grupos y unir grupos conservando sus documentos.
+- Mostrar iconos según extensión, controles de ventana, temas claro y oscuro y estado del documento activo.
+- Restaurar orden, selección por grupo, grupo activo, divisiones, tamaño y visibilidad del explorador y tema. Migrar las sesiones anteriores conservando los borradores archivados.
+- Verificar con el ejecutable de Windows los flujos de la Fase 1 y una sesión de tres grupos tras reiniciar. Comparar arranque y memoria en las mismas condiciones que la línea base.
+- Reservar la edición visual y la barra flotante contextual para la Fase 2, que requiere aprobación independiente.
+
 ### Fase 2 — Markdown
 - Editor fuente y vista previa GFM.
 - Modo dividido sincronizado.
