@@ -95,6 +95,10 @@ El boceto y la segunda referencia sitúan la marca VNP y el menú a la izquierda
 - Reservar la edición visual y la barra flotante contextual para la Fase 2, que requiere aprobación independiente.
 
 ### Fase 2 — Markdown
+
+Tras evaluar Milkdown con GFM, se conserva el documento de CodeMirror como fuente única y se utiliza el árbol de remark con posiciones para editar por rangos. Ambos modos de representación comparten el mismo renderizado seguro. Cada grupo persiste su modo y las instalaciones nuevas usan tema oscuro por defecto.
+
+La verificación incluye cambio de modos con comparación de bytes, imágenes relativas, bloques con metadatos, formato contextual, deshacer, selector de lenguaje, copiado y dos grupos con modos diferentes. El recorrido de escritorio anterior sigue cubriendo recuperación, conflictos y distribución.
 - Editor fuente y vista previa GFM.
 - Modo dividido sincronizado.
 - Bloques de código con selección de lenguaje y resaltado.

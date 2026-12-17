@@ -1,6 +1,6 @@
 # Visual NotePad
 
-Editor local para Windows x64 en Fase 1.1. Incluye edición de texto por grupos, explorador de una carpeta a la vez, guardado explícito y recuperación de sesión. Markdown se edita en modo fuente.
+Editor local para Windows x64 en Fase 2. Incluye edición de texto por grupos, Markdown visual, explorador de una carpeta a la vez, guardado explícito y recuperación de sesión. Los perfiles nuevos arrancan en oscuro y recuerdan la elección de tema.
 
 ## Espacio de trabajo
 
@@ -11,7 +11,23 @@ Abre el menú junto a **VNP** para crear, abrir, guardar o cerrar documentos. El
 3. Arrastra una pestaña hasta otro grupo o sobre otra pestaña para insertarla delante. Cada documento ocupa una sola pestaña. **Unir grupo** traslada sus pestañas al primer grupo restante.
 4. Selecciona el editor que quieres guardar. La barra inferior refleja el documento activo. Al salir se conservan las divisiones, pestañas, selecciones, grupo activo, tema y ancho y visibilidad del explorador. Para volver a navegar por una carpeta, ábrela de nuevo.
 
-La sesión anterior se importa en un grupo. El árbol de distribución contiene identificadores y proporciones. El texto sigue en el modelo de documentos. Cada panel aloja una vista de CodeMirror y define el ámbito de la futura barra flotante. La edición visual queda pendiente de aprobación de la Fase 2.
+## Markdown
+
+Abre un archivo `.md` o crea un documento sin nombre. Cada grupo recuerda su propio modo.
+
+- **Código** permite editar la fuente con CodeMirror 6.
+- **Visual** permite escribir sobre el texto formateado. Selecciona texto y pulsa el botón derecho para aplicar negrita, cursiva, tachado, enlace, dos niveles de encabezado, listas o código en línea. Ctrl+Z deshace la edición. Las tareas se pueden marcar en esta vista.
+- **Dividido** muestra la fuente y el resultado en paralelo. El desplazamiento se sincroniza proporcionalmente en ambos sentidos.
+
+Los bloques delimitados admiten selección de lenguaje y copia de su contenido. Shiki carga los temas y las gramáticas locales al necesitarlos. Los lenguajes desconocidos y los bloques de más de 50 000 caracteres se muestran como texto plano.
+
+### Conversión y seguridad
+
+En la prueba de ida y vuelta de Milkdown con CommonMark y GFM, una referencia se convirtió en enlace directo y un bloque con virgulillas perdió sus metadatos. La aplicación usa unified, remark-parse y remark-gfm para obtener nodos con posiciones de origen. La vista visual aplica cambios de rango al documento de CodeMirror y comparte su historial. Cambiar de modo evita serializar el árbol. Los paquetes de representación se cargan al entrar en Visual o Dividido.
+
+React solo crea elementos previstos. HTML incrustado y construcciones sin soporte se muestran como texto protegido. Los enlaces muestran su destino al pasar el puntero y permanecen inactivos. Se admiten imágenes relativas PNG, JPEG, GIF y WebP de hasta 5 MiB en la carpeta del Markdown o sus subcarpetas, sin rutas ascendentes, enlaces simbólicos ni solicitudes externas. En documentos sin guardar hace falta guardar como Markdown para resolver imágenes relativas.
+
+Para ajustar delimitadores, referencias, tablas complejas, escapes o HTML usa Código. Algunos escapes se muestran literalmente al editar. El análisis visual se ejecuta en el hilo de la interfaz y puede ralentizar documentos muy grandes.
 
 ## Instalación y uso
 
@@ -22,7 +38,7 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Para generar la carpeta ejecutable, cierra la copia empaquetada y ejecuta `npm.cmd run package`. Abre `release\Visual NotePad-win32-x64\Visual NotePad.exe` junto a sus archivos auxiliares. La aplicación funciona sin conexión.
+Para generar la carpeta ejecutable, cierra la copia empaquetada y ejecuta `npm.cmd run package`. Abre `release\phase2\Visual NotePad-win32-x64\Visual NotePad.exe` junto a sus archivos auxiliares. La aplicación funciona sin conexión.
 
 | Acción | Teclas |
 | --- | --- |
@@ -47,6 +63,7 @@ El punto verde identifica cambios pendientes. **Borrador protegido** confirma la
 npm.cmd test
 npm.cmd run package
 node tests/desktop.cjs
+node tests/markdown.cjs
 ```
 
 El ejecutor integrado de Node comprueba guardado, conflictos, codificación y persistencia. Playwright Core controla el ejecutable con un perfil temporal, sustituye los diálogos de selección, desactiva la red de la pestaña y termina el árbol de procesos de prueba para comprobar la recuperación. Cierra otras instancias antes de medir. Los tiempos incluyen la automatización hasta mostrar el editor, con caché del sistema sin controlar. Se suman los conjuntos de trabajo de los procesos de Electron, que pueden contar páginas compartidas varias veces. También se informa de memoria privada en MiB.
@@ -73,3 +90,17 @@ Se repitió el mismo recorrido empaquetado con tres perfiles nuevos. Los tiempos
 | Conjunto de trabajo con borrador y PHP | 364,7 MiB | 365,8 MiB |
 
 La comparación mantiene un solo grupo para reproducir la carga inicial. Después de medir, la prueba de escritorio divide el espacio en tres grupos, mueve una pestaña, modifica los documentos, redimensiona paneles y explorador, cambia el tema y verifica la restauración y la unión de grupos.
+
+## Rendimiento de la Fase 2
+
+Medianas del ejecutable Windows x64 en tres perfiles nuevos. Los arranques fueron 746, 689 y 657 ms. El escenario comparable usa un grupo con el modo Código. Las diferencias de caché y carga del equipo impiden atribuir las variaciones de arranque solo a los cambios de código.
+
+| Métrica | Fase 1 | Fase 1.1 | Fase 2 |
+| --- | ---: | ---: | ---: |
+| Hasta mostrar el editor | 1767 ms | 927 ms | 689 ms |
+| Memoria privada inicial | 182,6 MiB | 178,2 MiB | 177,9 MiB |
+| Memoria privada con borrador y PHP | 224,4 MiB | 221,9 MiB | 226,4 MiB |
+| Conjunto de trabajo inicial | 350,4 MiB | 349,1 MiB | 349,6 MiB |
+| Conjunto de trabajo con borrador y PHP | 364,7 MiB | 365,8 MiB | 371,5 MiB |
+
+En una ejecución adicional de tests/markdown.cjs la memoria privada alcanzó 284,0 MiB al final del recorrido con dos grupos, uno en Dividido y otro en Visual, tras cargar Shiki. La prueba cubre GFM, imágenes locales, HTML inerte, conservación de bytes, selector de lenguaje, copia con portapapeles simulado, edición, formato y deshacer.
