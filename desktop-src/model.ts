@@ -43,6 +43,8 @@ export type Reply = {
 };
 export type Edit = { from: number; to: number; insert: string };
 export interface Bridge {
+  copy: (text: string) => Promise<void>;
+  image: (id: string, path: string) => Promise<string>;
   layout: (workspace: Workspace) => Promise<string>;
   run: (command: Command, id?: string, changes?: Edit[]) => Promise<Reply>;
   status: (fn: (message: string) => void) => void;

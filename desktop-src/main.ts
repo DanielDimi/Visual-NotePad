@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu } from "electron";
+import { localImage } from "./images";
 import { join, basename } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readdir, realpath } from "node:fs/promises";
@@ -153,7 +154,15 @@ async function save(doc: Session["docs"][number], as: boolean) {
     base = doc.base;
   if (as || !path) {
     const result = await dialog.showSaveDialog(win, {
-      defaultPath: path ?? "Nota.txt",
+      defaultPath:
+        path ??
+        (state.workspace &&
+        groups(state.workspace.root).some(
+          (group) =>
+            group.tabs.includes(doc.id) && group.mode && group.mode !== "code",
+        )
+          ? "Nota.md"
+          : "Nota.txt"),
     });
     if (!result.filePath) return false;
     path = result.filePath;
@@ -194,7 +203,7 @@ else
         minHeight: 460,
         titleBarStyle: "hidden",
         titleBarOverlay: overlay(state.workspace?.dark),
-        backgroundColor: "#f8fafc",
+        backgroundColor: state.workspace?.dark ? "#181e29" : "#f8fafc",
         webPreferences: {
           preload: join(__dirname, "preload.js"),
           sandbox: true,
@@ -228,6 +237,31 @@ else
         } catch {
           return "Distribución inválida";
         }
+      });
+      ipcMain.handle("copy", (event, text) => {
+        if (
+          event.senderFrame !== win.webContents.mainFrame ||
+          event.senderFrame?.url !== pathToFileURL(page).href ||
+          typeof text !== "string" ||
+          text.length > 16 * 1024 * 1024
+        )
+          throw Error("Copia no disponible");
+        clipboard.writeText(text);
+      });
+      ipcMain.handle("image", async (event, id, path) => {
+        if (
+          event.senderFrame !== win.webContents.mainFrame ||
+          event.senderFrame?.url !== pathToFileURL(page).href
+        )
+          return "";
+        const doc = state.docs.find((d) => d.id === id && !d.closed);
+        if (
+          !doc?.path ||
+          !doc.path.toLowerCase().endsWith(".md") ||
+          typeof path !== "string"
+        )
+          return "";
+        return localImage(doc.path, path).catch(() => "");
       });
       ipcMain.handle("command", async (event, cmd, id, changes) => {
         if (

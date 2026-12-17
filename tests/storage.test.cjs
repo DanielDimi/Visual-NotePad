@@ -51,3 +51,24 @@ test("reject binary and invalid UTF-8", async (t) => {
     await assert.rejects(readDoc(path));
   }
 });
+const { localImage } = require("../desktop/images");
+test("Markdown exposes only local raster images inside the document directory", async (t) => {
+  const path = await temp(t);
+  await fs.writeFile(join(path, "..", "sample.png"), "sample");
+  assert.match(
+    await localImage(path, "./sample.png"),
+    /^data:image\/png;base64,/,
+  );
+  for (const url of [
+    "https://example.com/a.png",
+    "file:///a.png",
+    "%2e%2e/sample.png",
+    "../sample.png",
+    "a.svg",
+    "//host/a.png",
+    "a.png:stream",
+    "C:\\sample.png",
+  ]) {
+    assert.equal(await localImage(path, url), "");
+  }
+});

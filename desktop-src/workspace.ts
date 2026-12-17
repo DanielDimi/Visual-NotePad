@@ -1,5 +1,11 @@
 import type { Session } from "./model";
-export type Group = { id: string; tabs: string[]; selected: string };
+export type Mode = "code" | "visual" | "split";
+export type Group = {
+  id: string;
+  tabs: string[];
+  selected: string;
+  mode?: Mode;
+};
 export type Split = {
   id: string;
   axis: "row" | "column";
@@ -72,6 +78,8 @@ export function validate(ws: Workspace) {
       throw Error("Panel inválido");
     ids.add(p.id);
     if ("tabs" in p) {
+      if (p.mode !== undefined && !["code", "visual", "split"].includes(p.mode))
+        throw Error("Modo inválido");
       if (!Array.isArray(p.tabs) || typeof p.selected !== "string")
         throw Error("Grupo inválido");
     } else {
