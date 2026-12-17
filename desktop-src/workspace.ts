@@ -1,0 +1,99 @@
+import type { Session } from "./model";
+export type Group = { id: string; tabs: string[]; selected: string };
+export type Split = {
+  id: string;
+  axis: "row" | "column";
+  ratio: number;
+  a: Panel;
+  b: Panel;
+};
+export type Panel = Group | Split;
+export type Workspace = {
+  root: Panel;
+  focus: string;
+  width: number;
+  hidden: boolean;
+  dark: boolean;
+};
+export function groups(panel: Panel): Group[] {
+  return "tabs" in panel ? [panel] : [...groups(panel.a), ...groups(panel.b)];
+}
+export function group(): Group {
+  return { id: crypto.randomUUID(), tabs: [], selected: "" };
+}
+export function replace(panel: Panel, id: string, next: Panel): Panel {
+  if (panel.id === id) return next;
+  if ("tabs" in panel) return panel;
+  return {
+    ...panel,
+    a: replace(panel.a, id, next),
+    b: replace(panel.b, id, next),
+  };
+}
+export function remove(panel: Panel, id: string): Panel {
+  if ("tabs" in panel) return panel;
+  if (panel.a.id === id) return panel.b;
+  if (panel.b.id === id) return panel.a;
+  return { ...panel, a: remove(panel.a, id), b: remove(panel.b, id) };
+}
+export function restore(session: Session, candidate?: Workspace): Workspace {
+  const fallback = group();
+  const ws = candidate ?? {
+    root: fallback,
+    focus: fallback.id,
+    width: 224,
+    hidden: false,
+    dark: false,
+  };
+  const remaining = new Set(
+    session.docs.filter((d) => !d.closed).map((d) => d.id),
+  );
+  const all = groups(ws.root);
+  for (const g of all) {
+    g.tabs = g.tabs.filter((id) => remaining.delete(id));
+    if (!g.tabs.includes(g.selected)) g.selected = g.tabs[0] ?? "";
+  }
+  const active = all.find((g) => g.id === ws.focus) ?? all[0];
+  active.tabs.push(...remaining);
+  active.selected ||= active.tabs[0] ?? "";
+  if (session.active) {
+    const owner = all.find((g) => g.tabs.includes(session.active));
+    if (owner) {
+      ws.focus = owner.id;
+      owner.selected = session.active;
+    }
+  }
+  return ws;
+}
+export function validate(ws: Workspace) {
+  const ids = new Set<string>();
+  function check(p: Panel, depth: number) {
+    if (depth > 32 || typeof p.id !== "string" || ids.has(p.id))
+      throw Error("Panel inválido");
+    ids.add(p.id);
+    if ("tabs" in p) {
+      if (!Array.isArray(p.tabs) || typeof p.selected !== "string")
+        throw Error("Grupo inválido");
+    } else {
+      if (
+        !["row", "column"].includes(p.axis) ||
+        !Number.isFinite(p.ratio) ||
+        p.ratio < 0.05 ||
+        p.ratio > 0.95
+      )
+        throw Error("División inválida");
+      check(p.a, depth + 1);
+      check(p.b, depth + 1);
+    }
+  }
+  check(ws.root, 0);
+  if (
+    !groups(ws.root).some((g) => g.id === ws.focus) ||
+    !Number.isFinite(ws.width) ||
+    ws.width < 140 ||
+    ws.width > 640 ||
+    typeof ws.dark !== "boolean" ||
+    typeof ws.hidden !== "boolean"
+  )
+    throw Error("Distribución inválida");
+}

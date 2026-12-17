@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { readdir, realpath } from "node:fs/promises";
 import { Store, fingerprint, readDoc, writeDoc } from "./storage";
 import { Command, Session, Reply, createDoc, Edit } from "./model";
+import { restore, validate, groups, Workspace } from "./workspace";
 let win: BrowserWindow, store: Store, state: Session;
 let timer: NodeJS.Timeout | undefined;
 let busy = false;
@@ -14,6 +15,11 @@ function persist() {
   timer = undefined;
   store.persist(state);
   win.webContents.send("status", "");
+}
+function syncLayout(workspace?: Workspace) {
+  const ws = restore(state, workspace ?? state.workspace);
+  state.workspace = ws;
+  state.active = groups(ws.root).find((g) => g.id === ws.focus)!.selected;
 }
 function schedule() {
   timer ??= setTimeout(() => {
@@ -109,10 +115,10 @@ async function command(
       }
       if (keep) doc.closed = true;
       else state.docs = state.docs.filter((d) => d !== doc);
-      if (state.active === id)
-        state.active = state.docs.find((d) => !d.closed)?.id ?? "";
+      if (state.active === id) state.active = "";
     }
   }
+  syncLayout();
   try {
     persist();
   } catch {
@@ -163,6 +169,7 @@ else
       Menu.setApplicationMenu(null);
       store = new Store(join(app.getPath("userData"), "session.sqlite"));
       state = store.load();
+      syncLayout();
       for (const doc of state.docs) {
         if (doc.path && !doc.dirty) {
           try {
@@ -177,6 +184,12 @@ else
         height: 740,
         minWidth: 720,
         minHeight: 460,
+        titleBarStyle: "hidden",
+        titleBarOverlay: {
+          height: 34,
+          color: "#172639",
+          symbolColor: "#ffffff",
+        },
         backgroundColor: "#f8fafc",
         webPreferences: {
           preload: join(__dirname, "preload.js"),
@@ -194,6 +207,22 @@ else
       win.webContents.session.setPermissionRequestHandler((_, __, cb) =>
         cb(false),
       );
+      ipcMain.handle("layout", (event, ws: Workspace) => {
+        if (
+          event.senderFrame !== win.webContents.mainFrame ||
+          event.senderFrame?.url !== pathToFileURL(page).href
+        )
+          return "Origen inválido";
+        try {
+          validate(ws);
+          state.active = "";
+          syncLayout(ws);
+          schedule();
+          return "";
+        } catch {
+          return "Distribución inválida";
+        }
+      });
       ipcMain.handle("command", async (event, cmd, id, changes) => {
         if (
           event.senderFrame !== win.webContents.mainFrame ||

@@ -9,7 +9,8 @@ export type Doc = {
   dirty: boolean;
   closed?: boolean;
 };
-export type Session = { docs: Doc[]; active: string };
+import type { Workspace } from "./workspace";
+export type Session = { docs: Doc[]; active: string; workspace?: Workspace };
 export function createDoc(): Doc {
   return {
     id: crypto.randomUUID(),
@@ -37,6 +38,7 @@ export type Command =
 export type Reply = { session?: Session; entries?: Entry[]; error?: string };
 export type Edit = { from: number; to: number; insert: string };
 export interface Bridge {
+  layout: (workspace: Workspace) => Promise<string>;
   run: (command: Command, id?: string, changes?: Edit[]) => Promise<Reply>;
   status: (fn: (message: string) => void) => void;
 }
