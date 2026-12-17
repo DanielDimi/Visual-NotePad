@@ -58,7 +58,7 @@ export function Editor({
       loaders[key]().then((lang) => {
         if (!disposed) view.dispatch({ effects: syntax.reconfigure(lang) });
       });
-    view.focus();
+
     return () => {
       disposed = true;
       cache.set(doc.id, view.state);

@@ -114,6 +114,59 @@ async function run() {
     await page.keyboard.press("Control+Shift+o");
     await page.locator("aside").getByText("sample.php").click();
     await page.getByText(/saved extra/).waitFor();
+    await page.getByTitle("Menú").click();
+    await page.locator("#menu").getByText("Abrir archivo").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByTitle("Dividir a la derecha").click();
+    await page
+      .locator("nav")
+      .getByText("copy.txt")
+      .dragTo(page.locator("section").nth(1).locator("nav"));
+    await page.locator("section").nth(1).locator(".cm-content").waitFor();
+    await page.locator("section").first().locator(".cm-content").click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.insertText(" left");
+    await page.locator("section").last().locator(".cm-content").click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.insertText(" right");
+    await page.locator(".active").getByTitle("Dividir abajo").click();
+    await page.locator(".active").getByTitle("Nuevo documento").click();
+    await page.locator(".active .cm-content").waitFor();
+    await page.keyboard.insertText("bottom");
+    await page.getByTitle("Tema oscuro").click();
+    for (const handle of await page.getByRole("separator").all()) {
+      const box = await handle.boundingBox();
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 25, y + 25, { steps: 5 });
+      await page.mouse.up();
+    }
+    const snapshot = () =>
+      page.evaluate(
+        async () => (await window.notes.run("session")).session.workspace,
+      );
+    const expected = await snapshot();
+    assert.ok(
+      expected.width > 224 &&
+        expected.root.ratio > 0.5 &&
+        expected.root.b.ratio > 0.5,
+    );
+    assert.equal(expected.dark, true);
+    await app.close();
+    await start();
+    assert.deepEqual(await snapshot(), expected);
+    await page
+      .locator("section.active .cm-content")
+      .getByText("bottom")
+      .waitFor();
+    await page.locator("section").nth(0).getByText(/left/).waitFor();
+    await page.locator("section").nth(1).getByText(/right/).waitFor();
+    await page.getByTitle("Explorador", { exact: true }).click();
+    assert.equal(await page.locator("aside").isVisible(), false);
+    await page.locator(".active").getByTitle("Unir grupo").click();
+    assert.equal(await page.locator("section").count(), 2);
     console.log("PASS");
   } finally {
     await app?.close().catch(() => {});

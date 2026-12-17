@@ -1,68 +1,118 @@
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
 }
 body,
 button {
   font:
     13px "Segoe UI",
     sans-serif;
-  color: #334356;
 }
-#root {
+body {
+  overflow: hidden;
+}
+.app {
+  --bg: white;
+  --surface: #f4f6fa;
+  --ink: #344255;
+  --muted: #69778a;
+  --line: #dce2e9;
+  --hover: #e6edf4;
+  --accent: #007d75;
+  --current: #f2f8f8;
   display: flex;
   flex-direction: column;
   height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+}
+.dark {
+  color-scheme: dark;
+  --bg: #181e29;
+  --surface: #202836;
+  --ink: #dce3ed;
+  --muted: #a5b1c3;
+  --line: #323d4d;
+  --hover: #324155;
+  --accent: #5cd9c9;
+  --current: #222f40;
 }
 header,
 footer,
 nav,
-nav div,
+.tabs,
+.tabs > div,
 button,
-main {
+main,
+h4 {
   display: flex;
   align-items: center;
 }
-header,
-footer {
-  padding: 9px 14px;
-  gap: 6px;
-  border-bottom: 1px solid #dfe5eb;
+header {
+  height: 35px;
+  flex: none;
+  background: #172639;
+  color: #eff4fa;
+  padding: 0 146px 0 14px;
+  gap: 4px;
+  app-region: drag;
 }
 strong {
-  margin-right: 24px;
   font-size: 15px;
-  color: #192838;
+  letter-spacing: 1.6px;
+  font-weight: 800;
+  margin-right: 6px;
+  color: #8ee4d7;
 }
 button {
+  color: inherit;
   background: none;
   border: none;
-  padding: 8px 11px;
-  border-radius: 6px;
-  gap: 8px;
+  border-radius: 4px;
+  gap: 7px;
   cursor: pointer;
+  padding: 6px;
   white-space: nowrap;
+  app-region: no-drag;
 }
 button:hover {
-  background: #e5edf2;
+  background: var(--hover);
+}
+header > button:hover {
+  background: #ffffff24;
 }
 button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
 }
 i {
   flex: 1;
 }
-.primary {
-  background: #126e66;
-  color: white;
+#menu {
+  margin: 0;
+  inset: 33px auto auto 56px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 26px #08162826;
+  padding: 5px;
+  app-region: no-drag;
 }
-.primary:hover {
-  background: #115951;
+#menu button,
+article button {
+  width: 240px;
+  padding: 8px 10px;
+  justify-content: space-between;
+}
+kbd {
+  font: 11px "Segoe UI";
+  color: var(--muted);
 }
 main {
   align-items: stretch;
@@ -70,83 +120,136 @@ main {
   flex: 1;
 }
 aside {
-  width: 222px;
+  flex: none;
+  max-width: 45vw;
   overflow: auto;
-  background: #f6f8fa;
-  border-right: 1px solid #dee5ea;
-  padding: 0 10px;
+  background: var(--surface);
+  padding: 0 9px;
 }
-aside button {
+aside > button,
+.branch button {
   width: 100%;
-  padding: 6px;
-  gap: 5px;
+  padding: 5px;
+  gap: 6px;
 }
-aside span {
+button span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .branch {
-  padding-left: 12px;
-  border-left: 1px solid #dfe5eb;
-  margin-left: 12px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+  margin-left: 11px;
 }
 h4 {
-  letter-spacing: 1.4px;
-  font-size: 11px;
+  letter-spacing: 1.2px;
+  font-size: 10px;
   text-transform: uppercase;
-  margin: 20px 8px 10px;
-  color: #647689;
+  margin: 0 3px 6px 6px;
+  color: var(--muted);
+  justify-content: space-between;
+  height: 34px;
+}
+.split,
+section {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.split {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 section {
   display: flex;
-  flex: 1;
-  min-width: 0;
   flex-direction: column;
+  position: relative;
+}
+section.over {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.handle {
+  touch-action: none;
+  flex: none;
+  background: var(--line);
+}
+.vertical {
+  width: 4px;
+  cursor: col-resize;
+}
+.horizontal {
+  height: 4px;
+  cursor: row-resize;
+}
+.handle:hover,
+.handle:active {
+  background: var(--accent);
 }
 nav {
-  overflow-x: auto;
-  background: #f2f5f8;
-  flex-shrink: 0;
+  height: 35px;
+  flex: none;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: inset 0 -1px var(--line);
+  padding-right: 3px;
 }
-nav div {
-  border-top: 2px solid transparent;
-  border-right: 1px solid #dee5ea;
-  padding: 3px;
+.tabs {
+  overflow: auto;
+  scrollbar-width: none;
+  height: 100%;
 }
-nav button {
-  padding: 7px;
+.tabs > div {
+  border-right: 1px solid var(--line);
+  height: 100%;
+  padding: 0 3px;
+}
+.tabs button:first-child {
+  max-width: 170px;
+  font-size: 12px;
+}
+.tabs button:last-child svg {
+  width: 13px;
 }
 .selected {
-  background: white;
-  border-color: #147a71 #dee5ea transparent;
+  background: var(--bg);
+  color: var(--ink);
 }
-b,
-article > svg {
-  color: #147a71;
+.active .selected {
+  box-shadow: inset 0 2px var(--accent);
+}
+b {
+  font-size: 10px;
+  color: var(--accent);
+}
+.php,
+.xml {
+  color: #9583de;
+}
+.md,
+.css {
+  color: #428ad5;
+}
+.html,
+.java {
+  color: #ed8057;
+}
+.json,
+.js {
+  color: #cc992a;
 }
 article {
   margin: auto;
-  text-align: center;
-  padding-bottom: 8vh;
-}
-article > svg {
-  width: 42px;
-  height: 42px;
+  color: var(--muted);
 }
 article button {
-  width: 240px;
-  padding: 12px;
-  justify-content: space-between;
-  margin: 6px auto;
+  max-width: 100%;
+  justify-content: start;
 }
 kbd {
-  opacity: 0.8;
-}
-h1 {
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.7px;
-  margin: 12px 0 25px;
+  margin-left: auto;
 }
 .editor {
   min-height: 0;
@@ -161,30 +264,43 @@ h1 {
 }
 .cm-editor .cm-scroller {
   font-family: Consolas, monospace;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 .cm-editor .cm-gutters {
-  background: white;
+  background: var(--bg);
   border: 0;
-  color: #8492a1;
+  color: var(--muted);
 }
 .cm-editor .cm-line {
-  padding: 0 14px;
+  padding: 0 12px;
 }
 .cm-editor .cm-lineNumbers .cm-gutterElement {
-  min-width: 45px;
+  min-width: 40px;
 }
 .cm-editor .cm-activeLine,
 .cm-editor .cm-activeLineGutter {
-  background: #eef7f6;
+  background: var(--current);
+}
+.dark .cm-content {
+  caret-color: white;
+}
+.dark .cm-editor .cm-cursor {
+  border-left-color: white;
+}
+.dark .cm-line span {
+  filter: invert(0.88) hue-rotate(180deg);
+}
+.dark .cm-editor .cm-selectionBackground {
+  background: #425474 !important;
 }
 footer {
-  min-height: 29px;
-  font-size: 12px;
-  padding: 6px 16px;
-  background: #eef5f5;
-  color: #245952;
-  border-top: 1px solid #dee5ea;
+  height: 23px;
+  flex: none;
+  font-size: 11.5px;
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--muted);
+  border-top: 1px solid var(--line);
 }
 .error {
   background: #fff0eb;
