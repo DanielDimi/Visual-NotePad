@@ -4,7 +4,7 @@ const path = require("node:path");
 const os = require("node:os");
 const assert = require("node:assert/strict");
 const executablePath = path.resolve(
-  "release/Visual NotePad-win32-x64/Visual NotePad.exe",
+  "release/phase2/Visual NotePad-win32-x64/Visual NotePad.exe",
 );
 async function run() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vnp-ui-"));

@@ -53,7 +53,9 @@ function App() {
   }
   function focusEditor() {
     document
-      .querySelector<HTMLElement>("section.active .cm-content")
+      .querySelector<HTMLElement>(
+        'section.active .editor:not([hidden]) .cm-content, section.active .prose[contenteditable="plaintext-only"]',
+      )
       ?.focus({ preventScroll: true });
   }
   useLayoutEffect(() => {

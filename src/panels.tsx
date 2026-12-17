@@ -242,7 +242,19 @@ export function Panels(props: Props) {
         )}
       </nav>
       {doc ? (
-        <Editor doc={doc} change={(changes) => edit(doc.id, changes)} />
+        <Editor
+          key={doc.id}
+          doc={doc}
+          change={(changes) => edit(doc.id, changes)}
+          mode={panel.mode ?? "code"}
+          setMode={(mode) =>
+            update({
+              ...ws,
+              focus: panel.id,
+              root: replace(ws.root, panel.id, { ...panel, mode }),
+            })
+          }
+        />
       ) : (
         <article>
           <button onClick={() => run("new")}>

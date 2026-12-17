@@ -1,7 +1,32 @@
-import { useLayoutEffect, useRef } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Mode } from "../desktop-src/workspace";
 import { basicSetup, EditorView } from "codemirror";
 import { Compartment, EditorState } from "@codemirror/state";
 import type { Doc, Edit } from "../desktop-src/model";
+class MarkdownBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <small>
+        No se pudo representar este documento. Cambia a Código para editarlo.
+      </small>
+    ) : (
+      this.props.children
+    );
+  }
+}
+const Markdown = lazy(() => import("./markdown"));
 const loaders = {
   php: () => import("@codemirror/lang-php").then((m) => m.php()),
   js: () => import("@codemirror/lang-javascript").then((m) => m.javascript()),
@@ -26,31 +51,46 @@ export function forget(id: string) {
 export function Editor({
   doc,
   change,
+  mode,
+  setMode,
 }: {
   doc: Doc;
   change: (changes: Edit[]) => void;
+  mode: Mode;
+  setMode: (mode: Mode) => void;
 }) {
+  const markdown = language(doc.name) === "md" || !doc.path;
+  const current = markdown ? mode : "code";
+  const [instance, attach] = useState<EditorView>();
+  const [source, refresh] = useState(doc.text);
   const ref = useRef<HTMLDivElement>(null);
+  const projecting = useRef(false);
   useLayoutEffect(() => {
     const state =
       cache.get(doc.id) ??
       EditorState.create({
         doc: doc.text,
-        extensions: [
-          basicSetup,
-          syntax.of([]),
-          EditorView.updateListener.of((u) => {
-            if (!u.docChanged) return;
-            const edits: Edit[] = [];
-            u.changes.iterChanges((from, to, _a, _b, inserted) => {
-              edits.push({ from, to, insert: inserted.toString() });
-            });
-            change(edits);
-          }),
-        ],
+        extensions: [basicSetup, syntax.of([])],
       });
     cache.delete(doc.id);
-    const view = new EditorView({ state, parent: ref.current! });
+    const view = new EditorView({
+      state,
+      parent: ref.current!,
+      dispatchTransactions(transactions, view) {
+        view.update(transactions);
+        for (const tr of transactions) {
+          if (!tr.docChanged) continue;
+          const edits: Edit[] = [];
+          tr.changes.iterChanges((from, to, _a, _b, inserted) =>
+            edits.push({ from, to, insert: inserted.toString() }),
+          );
+          change(edits);
+        }
+        if (projecting.current && transactions.some((t) => t.docChanged))
+          refresh(view.state.doc.toString());
+      },
+    });
+    attach(view);
     const key = language(doc.name);
     let disposed = false;
     view.dispatch({ effects: syntax.reconfigure([]) });
@@ -65,5 +105,41 @@ export function Editor({
       view.destroy();
     };
   }, [doc.id, doc.name]);
-  return <div className="editor" ref={ref} />;
+  useLayoutEffect(() => {
+    projecting.current = current !== "code";
+    if (instance && projecting.current) refresh(instance.state.doc.toString());
+    instance?.requestMeasure();
+  }, [instance, current]);
+  return (
+    <>
+      {markdown && (
+        <div className="modes">
+          {(["code", "visual", "split"] as const).map((m, i) => (
+            <button
+              key={m}
+              aria-pressed={current === m}
+              onClick={() => setMode(m)}
+            >
+              {["Código", "Visual", "Dividido"][i]}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="surfaces">
+        <div className="editor" hidden={current === "visual"} ref={ref} />
+        {current !== "code" && instance && (
+          <MarkdownBoundary>
+            <Suspense fallback={<small>Cargando Markdown…</small>}>
+              <Markdown
+                source={source}
+                id={doc.id}
+                view={instance}
+                visual={current === "visual"}
+              />
+            </Suspense>
+          </MarkdownBoundary>
+        )}
+      </div>
+    </>
+  );
 }

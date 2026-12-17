@@ -57,7 +57,7 @@ header {
   gap: 4px;
   app-region: drag;
 }
-strong {
+header strong {
   font-size: 15px;
   letter-spacing: 1.6px;
   font-weight: 800;
@@ -257,8 +257,31 @@ kbd {
   margin-left: auto;
 }
 .editor {
+  min-width: 0;
   min-height: 0;
   flex: 1;
+}
+.surfaces {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.modes {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px;
+  border-bottom: 1px solid var(--line);
+}
+.modes button {
+  font-size: 11px;
+  padding: 3px 8px;
+  color: var(--muted);
+}
+.modes [aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--current);
+  font-weight: 600;
 }
 .cm-editor {
   height: 100%;

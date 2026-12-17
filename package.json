@@ -8,9 +8,10 @@
     "build": "tsc && tsc -p tsconfig.ui.json && vite build --base=./",
     "start": "npm run build && electron .",
     "test": "npm run build && node --test tests/*.test.cjs",
-    "package": "npm run build && electron-packager . --out=release --overwrite --ignore=\"^/(src|tests|release|desktop-src|[^/]+[.]jpe?g|Visual_NotePad_Requisitos.md)\" --asar"
+    "package": "npm run build && electron-packager . --out=release/phase2 --overwrite --ignore=\"^/(src|tests|release|desktop-src|[^/]+[.]jpe?g|Visual_NotePad_Requisitos.md)\" --asar"
   },
   "devDependencies": {
+    "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-html": "^6.4.12",
     "@codemirror/lang-java": "^6.0.3",
@@ -23,6 +24,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@electron/packager": "^20.3.1",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -33,7 +35,11 @@
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "shiki": "^4.6.1",
     "typescript": "^5.9.3",
+    "unified": "^11.0.5",
     "vite": "^8.4.4"
   }
 }
