@@ -51,8 +51,8 @@ h4 {
 header {
   height: 35px;
   flex: none;
-  background: #172639;
-  color: #eff4fa;
+  background: #edf1f6;
+  color: #182331;
   padding: 0 146px 0 14px;
   gap: 4px;
   app-region: drag;
@@ -62,7 +62,7 @@ strong {
   letter-spacing: 1.6px;
   font-weight: 800;
   margin-right: 6px;
-  color: #8ee4d7;
+  color: inherit;
 }
 button {
   color: inherit;
@@ -78,8 +78,9 @@ button {
 button:hover {
   background: var(--hover);
 }
-header > button:hover {
-  background: #ffffff24;
+.dark header {
+  background: #172639;
+  color: #eff4fa;
 }
 button:disabled {
   opacity: 0.5;
@@ -142,13 +143,17 @@ button span {
   margin-left: 11px;
 }
 h4 {
-  letter-spacing: 1.2px;
-  font-size: 10px;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
   margin: 0 3px 6px 6px;
-  color: var(--muted);
+  color: var(--ink);
   justify-content: space-between;
   height: 34px;
+}
+h4 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .split,
 section {

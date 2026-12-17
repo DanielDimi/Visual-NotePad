@@ -18,3 +18,5 @@ coverage/
 Thumbs.db
 drafts/
 *.tsbuildinfo
+/*.jpg
+/*.jpeg

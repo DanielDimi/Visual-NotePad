@@ -36,6 +36,7 @@ const actions = [
 function App() {
   const [session, set] = useState<Session>({ docs: [], active: "" });
   const [tree, treeSet] = useState<Entry[]>([]);
+  const [folder, setFolder] = useState("");
   const [error, warn] = useState("");
   const [status, report] = useState("");
   const ws = session.workspace;
@@ -77,6 +78,7 @@ function App() {
       if (reply.entries) {
         if (ws?.hidden) update({ ...ws, hidden: false });
         treeSet(reply.entries);
+        setFolder(reply.folder ?? "");
       }
     } finally {
       root.inert = false;
@@ -161,12 +163,12 @@ function App() {
       <main>
         <aside hidden={ws.hidden} style={{ width: ws.width }}>
           <h4>
-            Explorador
+            <span title={folder}>{folder || "Explorador"}</span>
             <button title="Abrir carpeta" onClick={() => run("folder")}>
               <FolderOpen />
             </button>
           </h4>
-          {tree.length ? (
+          {folder ? (
             <Tree entries={tree} open={(id) => run("file", id)} warn={warn} />
           ) : (
             <button onClick={() => run("folder")}>

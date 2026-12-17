@@ -35,7 +35,12 @@ export type Command =
   | "activate"
   | "session"
   | "edit";
-export type Reply = { session?: Session; entries?: Entry[]; error?: string };
+export type Reply = {
+  session?: Session;
+  entries?: Entry[];
+  error?: string;
+  folder?: string;
+};
 export type Edit = { from: number; to: number; insert: string };
 export interface Bridge {
   layout: (workspace: Workspace) => Promise<string>;

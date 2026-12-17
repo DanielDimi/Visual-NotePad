@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
-import { join } from "node:path";
+import { join, basename } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readdir, realpath } from "node:fs/promises";
 import { Store, fingerprint, readDoc, writeDoc } from "./storage";
@@ -10,6 +10,13 @@ let timer: NodeJS.Timeout | undefined;
 let busy = false;
 const paths = new Map<string, string>();
 const page = join(__dirname, "../dist/index.html");
+function overlay(dark = false) {
+  return {
+    height: 34,
+    color: dark ? "#172639" : "#edf1f6",
+    symbolColor: dark ? "#ffffff" : "#182331",
+  };
+}
 function persist() {
   clearTimeout(timer);
   timer = undefined;
@@ -82,7 +89,8 @@ async function command(
     if (result.canceled) return {};
     const path = await realpath(result.filePaths[0]);
     if (cmd === "folder") paths.clear();
-    if (cmd === "folder") return { entries: await list(path) };
+    if (cmd === "folder")
+      return { entries: await list(path), folder: basename(path) || path };
     await openFile(path);
   } else if (cmd === "list" || cmd === "file") {
     const path = paths.get(id ?? "");
@@ -185,11 +193,7 @@ else
         minWidth: 720,
         minHeight: 460,
         titleBarStyle: "hidden",
-        titleBarOverlay: {
-          height: 34,
-          color: "#172639",
-          symbolColor: "#ffffff",
-        },
+        titleBarOverlay: overlay(state.workspace?.dark),
         backgroundColor: "#f8fafc",
         webPreferences: {
           preload: join(__dirname, "preload.js"),
@@ -216,6 +220,8 @@ else
         try {
           validate(ws);
           state.active = "";
+          if (ws.dark !== state.workspace?.dark)
+            win.setTitleBarOverlay(overlay(ws.dark));
           syncLayout(ws);
           schedule();
           return "";
