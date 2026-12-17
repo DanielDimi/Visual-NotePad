@@ -133,7 +133,7 @@ async function run() {
     await page.locator(".active").getByTitle("Nuevo documento").click();
     await page.locator(".active .cm-content").waitFor();
     await page.keyboard.insertText("bottom");
-    await page.getByTitle("Tema oscuro").click();
+    await page.getByTitle("Tema claro").click();
     for (const handle of await page.getByRole("separator").all()) {
       const box = await handle.boundingBox();
       const x = box.x + box.width / 2,
@@ -153,7 +153,7 @@ async function run() {
         expected.root.ratio > 0.5 &&
         expected.root.b.ratio > 0.5,
     );
-    assert.equal(expected.dark, true);
+    assert.equal(expected.dark, false);
     await app.close();
     await start();
     assert.deepEqual(await snapshot(), expected);

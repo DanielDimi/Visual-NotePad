@@ -43,7 +43,7 @@ export function restore(session: Session, candidate?: Workspace): Workspace {
     focus: fallback.id,
     width: 224,
     hidden: false,
-    dark: false,
+    dark: true,
   };
   const remaining = new Set(
     session.docs.filter((d) => !d.closed).map((d) => d.id),
