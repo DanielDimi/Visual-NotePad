@@ -35,7 +35,8 @@ export type Command =
   | "session"
   | "edit";
 export type Reply = { session?: Session; entries?: Entry[]; error?: string };
+export type Edit = { from: number; to: number; insert: string };
 export interface Bridge {
-  run: (command: Command, id?: string, text?: string) => Promise<Reply>;
+  run: (command: Command, id?: string, changes?: Edit[]) => Promise<Reply>;
   status: (fn: (message: string) => void) => void;
 }

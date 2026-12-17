@@ -1,9 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
-import { join, basename } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readdir, realpath } from "node:fs/promises";
 import { Store, fingerprint, readDoc, writeDoc } from "./storage";
-import { Command, Session, Reply, createDoc } from "./model";
+import { Command, Session, Reply, createDoc, Edit } from "./model";
 let win: BrowserWindow, store: Store, state: Session;
 let timer: NodeJS.Timeout | undefined;
 let busy = false;
@@ -42,18 +42,28 @@ async function list(root: string) {
 async function command(
   cmd: Command,
   id?: string,
-  text?: string,
+  changes?: Edit[],
 ): Promise<Reply> {
   const doc = state.docs.find((d) => d.id === id);
   if (cmd === "edit") {
-    if (
-      !doc ||
-      doc.closed ||
-      typeof text !== "string" ||
-      text.length > 32 * 1024 * 1024
-    )
+    if (!doc || doc.closed || !Array.isArray(changes))
       throw Error("Edición inválida");
-    doc.text = text;
+    let offset = 0;
+    let result = "";
+    for (const { from, to, insert } of changes) {
+      if (
+        !Number.isInteger(from) ||
+        !Number.isInteger(to) ||
+        from < offset ||
+        to < from ||
+        to > doc.text.length ||
+        typeof insert !== "string"
+      )
+        throw Error("Rango inválido");
+      result += doc.text.slice(offset, from) + insert;
+      offset = to;
+    }
+    doc.text = result + doc.text.slice(offset);
     doc.dirty = true;
     schedule();
     return {};
@@ -103,7 +113,14 @@ async function command(
         state.active = state.docs.find((d) => !d.closed)?.id ?? "";
     }
   }
-  persist();
+  try {
+    persist();
+  } catch {
+    return {
+      session: state,
+      error: "No se pudo guardar la sesión. Guarda tus cambios en un archivo.",
+    };
+  }
   return { session: state };
 }
 async function openFile(path: string) {
@@ -177,16 +194,23 @@ else
       win.webContents.session.setPermissionRequestHandler((_, __, cb) =>
         cb(false),
       );
-      ipcMain.handle("command", async (event, cmd, id, text) => {
+      ipcMain.handle("command", async (event, cmd, id, changes) => {
         if (
           event.senderFrame !== win.webContents.mainFrame ||
-          event.senderFrame?.url !== pathToFileURL(page).href ||
-          busy
+          event.senderFrame?.url !== pathToFileURL(page).href
         )
           return { error: "Operación no disponible" };
+        if (cmd === "list" || cmd === "edit") {
+          try {
+            return await command(cmd, id, changes);
+          } catch (e) {
+            return { error: (e as Error).message };
+          }
+        }
+        if (busy) return { error: "Operación en curso" };
         busy = true;
         try {
-          return await command(cmd, id, text);
+          return await command(cmd, id, changes);
         } catch (e) {
           return { error: (e as Error).message };
         } finally {

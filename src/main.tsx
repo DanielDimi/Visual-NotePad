@@ -14,7 +14,13 @@ import {
   ArchiveRestore,
   FileInput,
 } from "lucide-react";
-import type { Session, Command, Entry, Bridge } from "../desktop-src/model";
+import type {
+  Session,
+  Command,
+  Entry,
+  Bridge,
+  Edit,
+} from "../desktop-src/model";
 import { Editor, forget, language } from "./editor";
 import "./style.css";
 declare global {
@@ -76,16 +82,14 @@ function App() {
     window.addEventListener("keydown", handle, true);
     return () => window.removeEventListener("keydown", handle, true);
   });
-  function edit(text: string) {
+  function edit(changes: Edit[]) {
     const id = doc!.id;
     set((prev) => ({
       ...prev,
-      docs: prev.docs.map((d) =>
-        d.id === id ? { ...d, dirty: true, text } : d,
-      ),
+      docs: prev.docs.map((d) => (d.id === id ? { ...d, dirty: true } : d)),
     }));
     report("Protegiendo…");
-    window.notes.run("edit", id, text).then((r) => {
+    window.notes.run("edit", id, changes).then((r) => {
       if (r.error) warn(r.error);
     });
   }

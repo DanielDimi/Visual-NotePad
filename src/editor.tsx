@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { basicSetup, EditorView } from "codemirror";
 import { Compartment, EditorState } from "@codemirror/state";
-import type { Doc } from "../desktop-src/model";
+import type { Doc, Edit } from "../desktop-src/model";
 const loaders = {
   php: () => import("@codemirror/lang-php").then((m) => m.php()),
   js: () => import("@codemirror/lang-javascript").then((m) => m.javascript()),
@@ -28,7 +28,7 @@ export function Editor({
   change,
 }: {
   doc: Doc;
-  change: (text: string) => void;
+  change: (changes: Edit[]) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -40,7 +40,12 @@ export function Editor({
           basicSetup,
           syntax.of([]),
           EditorView.updateListener.of((u) => {
-            if (u.docChanged) change(u.state.doc.toString());
+            if (!u.docChanged) return;
+            const edits: Edit[] = [];
+            u.changes.iterChanges((from, to, _a, _b, inserted) => {
+              edits.push({ from, to, insert: inserted.toString() });
+            });
+            change(edits);
           }),
         ],
       });
