@@ -96,7 +96,9 @@ async function run() {
       async () => (await window.notes.run("session")).session,
     );
     assert.ok(
-      snapshotBeforeKill.docs.some((doc) => doc.text.includes("saved extra")),
+      snapshotBeforeKill.docs.some(
+        (doc) => doc.id === snapshotBeforeKill.active && doc.text.includes("saved extra"),
+      ),
     );
     const closed = require("node:events").once(app.process(), "exit");
     require("node:child_process").execFileSync("taskkill", [

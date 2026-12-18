@@ -510,6 +510,8 @@ else
           return "Origen inválido";
         try {
           validate(ws);
+          const active = state.active;
+          const focus = state.workspace?.focus;
           state.active = "";
           const next = selected(ws),
             previous = selected(state.workspace!);
@@ -520,7 +522,15 @@ else
           )
             win.setTitleBarOverlay(overlay(next));
           syncLayout(ws);
-          schedule();
+          // A crash immediately after switching tabs must restore the visible document.
+          if (active !== state.active || focus !== state.workspace?.focus) {
+            try {
+              persist();
+            } catch {
+              schedule();
+              return "No se pudo proteger la sesión";
+            }
+          } else schedule();
           return "";
         } catch {
           return "Distribución inválida";
