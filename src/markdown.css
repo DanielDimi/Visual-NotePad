@@ -159,8 +159,15 @@
   background: var(--hover);
 }
 .levels {
-  border-top: 1px solid var(--line);
-  padding-top: 4px;
+  position: fixed;
+  z-index: 11;
+  overflow-y: auto;
+  width: min(224px, 100vw - 10px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow: var(--shadow);
+  padding: 4px;
 }
 .levels button {
   width: 100%;

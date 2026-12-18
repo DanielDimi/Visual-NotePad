@@ -113,7 +113,15 @@ async function run() {
     await p.keyboard.type(" end");
     assert.equal(await source(), "Alpha**Bravo** end");
     await context(prose);
+    const toolbar = await p.locator(".format").boundingBox();
     await p.getByTitle("Encabezados").click();
+    assert.deepEqual(await p.locator(".format").boundingBox(), toolbar);
+    assert.ok(
+      await p.locator(".levels").evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        return b.right <= innerWidth && b.top >= 35 && b.bottom <= innerHeight;
+      }),
+    );
     assert.ok(
       await p.locator(".format").evaluate((el) => {
         const b = el.getBoundingClientRect();

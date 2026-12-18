@@ -162,6 +162,7 @@ export function Format({
   arm: (p: Pending) => void;
 }) {
   const [panel, set] = useState<"link" | "levels">();
+  const levels = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const { from, to, x, y, code } = range;
   const value = source.slice(from, to);
@@ -190,6 +191,21 @@ export function Format({
             innerHeight - node.offsetHeight - 5,
           ),
         ) + "px";
+      const list = levels.current;
+      if (!list) return;
+      const anchor = node
+        .querySelector("[aria-expanded]")!
+        .getBoundingClientRect();
+      const bounds = node.getBoundingClientRect();
+      const below = innerHeight - bounds.bottom - 10,
+        above = bounds.top - 42;
+      const down = below >= list.scrollHeight + 2 || below >= above;
+      list.style.maxHeight = Math.max(0, down ? below : above) + "px";
+      list.style.left =
+        Math.max(5, Math.min(anchor.left, innerWidth - list.offsetWidth - 5)) +
+        "px";
+      list.style.top =
+        (down ? bounds.bottom + 5 : bounds.top - list.offsetHeight - 5) + "px";
     }
     position();
     window.addEventListener("resize", position);
@@ -363,7 +379,12 @@ export function Format({
             ))}
           </div>
           {panel === "levels" && (
-            <div className="levels">
+            <div
+              ref={levels}
+              className="levels"
+              role="group"
+              aria-label="Nivel de encabezado"
+            >
               {Array.from({ length: 7 }, (_, i) => (
                 <button
                   key={i}

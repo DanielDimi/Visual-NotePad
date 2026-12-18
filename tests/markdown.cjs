@@ -161,7 +161,14 @@ async function run() {
       );
       await leaf.click({ button: "right", position: { x: 4, y: 6 } });
       if (command.startsWith("Encabezado")) {
+        const before = await page.locator(".format").boundingBox();
         await page.getByTitle("Encabezados").click();
+        assert.deepEqual(await page.locator(".format").boundingBox(), before);
+        const list = await page.locator(".levels").boundingBox();
+        assert.ok(
+          list.y >= before.y + before.height ||
+            list.y + list.height <= before.y,
+        );
         await page.getByText(command, { exact: true }).click();
       } else await page.getByTitle(command, { exact: true }).click();
       if (command === "Enlace") {
