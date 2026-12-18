@@ -146,8 +146,10 @@ async function run() {
     for (const [command, selector] of [
       ["Cursiva", "em"],
       ["Tachado", "del"],
-      ["Título", "h1"],
-      ["Subtítulo", "h2"],
+      ...Array.from({ length: 6 }, (_, i) => [
+        "Encabezado " + (i + 1),
+        "h" + (i + 1),
+      ]),
       ["Lista", "ul"],
       ["Lista numerada", "ol"],
       ["Código en línea", "code"],
@@ -158,7 +160,10 @@ async function run() {
         getSelection().setBaseAndExtent(el.firstChild, 0, el.firstChild, 4),
       );
       await leaf.click({ button: "right", position: { x: 4, y: 6 } });
-      await page.getByTitle(command, { exact: true }).click();
+      if (command.startsWith("Encabezado")) {
+        await page.getByTitle("Encabezados").click();
+        await page.getByText(command, { exact: true }).click();
+      } else await page.getByTitle(command, { exact: true }).click();
       if (command === "Enlace") {
         await page.getByLabel("Dirección").fill("https://example.com");
         await page.getByText("Aplicar").click();

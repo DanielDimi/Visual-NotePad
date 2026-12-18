@@ -90,6 +90,7 @@ export function Editor({
         }
         if (projecting.current && transactions.some((t) => t.docChanged)) {
           if (
+            view.hasFocus &&
             !view.dom.parentElement?.hidden &&
             view.state.doc.length > 50000
           ) {
@@ -101,6 +102,14 @@ export function Editor({
         }
       },
     });
+    function flushPreview() {
+      if (previewTimer !== undefined) {
+        clearTimeout(previewTimer);
+        previewTimer = undefined;
+        if (projecting.current) refresh(view.state.doc.toString());
+      }
+    }
+    view.contentDOM.addEventListener("blur", flushPreview);
     attach(view);
     view.contentDOM.setAttribute("aria-label", doc.name);
     const key = language(doc.name);
@@ -112,6 +121,7 @@ export function Editor({
 
     return () => {
       disposed = true;
+      view.contentDOM.removeEventListener("blur", flushPreview);
       clearTimeout(previewTimer);
       // Retain undo history, release the parser while this tab is inactive.
       cache.set(

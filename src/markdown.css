@@ -144,3 +144,41 @@
   border-radius: 4px;
   padding: 4px;
 }
+.format {
+  flex-direction: column;
+  max-width: calc(100vw - 10px);
+  max-height: calc(100vh - 42px);
+  overflow: auto;
+}
+.formatRow {
+  display: flex;
+  gap: 2px;
+}
+.format button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--hover);
+}
+.levels {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+.levels button {
+  width: 100%;
+  padding: 5px 10px;
+}
+.formatRow button[title="Encabezados"] {
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 15px;
+  gap: 3px;
+  padding-left: 9px;
+}
+.levels button:first-child {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  margin-bottom: 4px;
+  padding-block: 10px;
+}
+.dark .format {
+  background: var(--surface);
+}

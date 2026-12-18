@@ -14,20 +14,69 @@ import type { RootContent, Definition } from "mdast";
 import type { EditorView } from "codemirror";
 import { undo, redo } from "@codemirror/commands";
 import { Block, Image } from "./blocks";
-import { Format, place, selection, type Popup, type Change } from "./format";
+import {
+  Format,
+  place,
+  selection,
+  marked,
+  type Pending,
+  type Popup,
+  type Change,
+} from "./format";
 import "./markdown.css";
 const parser = unified().use(remarkParse).use(gfm);
 type Props = { source: string; id: string; view: EditorView; visual: boolean };
 export default function Markdown({ source, id, view, visual }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const caret = useRef<number | null>(null);
+  const caret = useRef<[number, number] | null>(null);
+  const pending = useRef<Pending | undefined>(undefined);
+  const logical = useRef<number | undefined>(undefined);
+  function current() {
+    const root = ref.current!;
+    const r = selection(root);
+    const at = logical.current;
+    if (at !== undefined && r && r.from === r.to) return { from: at, to: at };
+    return r;
+  }
+  function restore(range: Popup) {
+    const root = ref.current!;
+    if (range.code) {
+      view.focus();
+      view.dispatch({ selection: { anchor: range.from, head: range.to } });
+    } else {
+      root.focus({ preventScroll: true });
+      place(root, range.from, range.to);
+    }
+    show(undefined);
+  }
+  function open(code: boolean, x: number, y: number) {
+    let r = code ? view.state.selection.main : current();
+    if (!r && !code) {
+      const at = view.state.selection.main.head;
+      r = { from: at, to: at };
+    }
+    if (r && view.state.doc.toString() === source)
+      show({ from: r.from, to: r.to, x, y, code });
+  }
+
   const [popup, show] = useState<Popup>();
   const tree = useMemo(() => parser.parse(source), [source]);
   const definitions = new Map<string, Definition>();
   for (const node of tree.children)
     if (node.type === "definition") definitions.set(node.identifier, node);
-  const change: Change = (from, to, insert, target = from + insert.length) => {
+  const change: Change = (
+    from,
+    to,
+    insert,
+    target = from + insert.length,
+    head = target,
+    code = false,
+  ) => {
     if (view.state.doc.toString() !== source) return;
+    if (source.slice(from, to) === insert) {
+      restore({ from: target, to: head, code, x: 0, y: 0 });
+      return;
+    }
     if (
       tree.children.some(
         (n) =>
@@ -43,10 +92,13 @@ export default function Markdown({ source, id, view, visual }: Props) {
       return;
     }
     show(undefined);
-    caret.current = target;
+    logical.current = undefined;
+    pending.current = undefined;
+    if (code) view.focus();
+    else caret.current = [target, head];
     view.dispatch({
       changes: { from, to, insert },
-      selection: { anchor: target },
+      selection: { anchor: target, head },
       userEvent: "input",
     });
   };
@@ -76,14 +128,103 @@ export default function Markdown({ source, id, view, visual }: Props) {
         root.removeEventListener("scroll", backward);
       };
     }
+  }, [visual, view]);
+  useLayoutEffect(() => {
+    const root = ref.current!;
+    show(undefined);
+    pending.current = undefined;
+    logical.current = undefined;
     if (caret.current !== null) {
       root.focus({ preventScroll: true });
-      place(root, caret.current);
+      place(root, ...caret.current);
+      if (
+        caret.current[0] === caret.current[1] &&
+        selection(root)?.from !== caret.current[0]
+      )
+        logical.current = caret.current[0];
       caret.current = null;
     }
+
+    function typed(code: boolean, from: number, to: number, text: string) {
+      const p = pending.current;
+      if (
+        !p ||
+        (!p.marks.length && !p.split) ||
+        p.at !== from ||
+        from !== to ||
+        p.code !== code ||
+        !text
+      )
+        return false;
+      const { value, inner } = p.split
+        ? { value: p.split + text + p.split, inner: p.split.length }
+        : marked(text, p.marks);
+      change(
+        from,
+        to,
+        value,
+        from + inner + text.length,
+        from + inner + text.length,
+        code,
+      );
+      return true;
+    }
+    function sourceInput(e: InputEvent) {
+      const { from, to } = view.state.selection.main;
+      if (
+        e.inputType === "insertText" &&
+        e.data &&
+        typed(true, from, to, e.data)
+      )
+        e.preventDefault();
+    }
+    function sourceContext(e: MouseEvent) {
+      e.preventDefault();
+      open(true, e.clientX, e.clientY);
+    }
+    function outside(e: Event) {
+      if (!(e.target as Element).closest(".format")) {
+        show(undefined);
+        if (e instanceof MouseEvent && e.button === 0) {
+          pending.current = undefined;
+          logical.current = undefined;
+        }
+      }
+    }
+    function format() {
+      const b = root.getBoundingClientRect();
+      const code = !visual && document.activeElement !== root;
+      open(
+        code,
+        code ? view.dom.getBoundingClientRect().left + 10 : b.left + 10,
+        b.top + 55,
+      );
+    }
+    function history(e: Event) {
+      logical.current = undefined;
+      pending.current = undefined;
+      const done = (e.type === "vnp-redo" ? redo : undo)(view);
+      if (done)
+        caret.current = [
+          view.state.selection.main.head,
+          view.state.selection.main.head,
+        ];
+    }
+    function closeOnEscape(e: KeyboardEvent) {
+      if (e.key.startsWith("Arrow") || e.key === "End" || e.key === "Home")
+        pending.current = undefined;
+      if (e.key === "Escape") show(undefined);
+    }
+    view.contentDOM.addEventListener("keydown", closeOnEscape);
+    root.addEventListener("vnp-undo", history);
+    root.addEventListener("vnp-redo", history);
+    root.addEventListener("vnp-format", format);
+    view.contentDOM.addEventListener("contextmenu", sourceContext);
+    view.contentDOM.addEventListener("beforeinput", sourceInput, true);
+    document.addEventListener("mousedown", outside, true);
     function input(e: InputEvent) {
       e.preventDefault();
-      const range = selection(root);
+      const range = current();
       if (!range) return;
       let { from, to } = range;
       const type = e.inputType;
@@ -110,10 +251,19 @@ export default function Markdown({ source, id, view, visual }: Props) {
             : "  \n";
       } else if (type !== "insertText" && type !== "insertReplacementText")
         return;
-      change(from, to, text);
+      if (!typed(false, from, to, text)) change(from, to, text);
     }
     root.addEventListener("beforeinput", input);
-    return () => root.removeEventListener("beforeinput", input);
+    return () => {
+      root.removeEventListener("beforeinput", input);
+      view.contentDOM.removeEventListener("keydown", closeOnEscape);
+      root.removeEventListener("vnp-undo", history);
+      root.removeEventListener("vnp-redo", history);
+      root.removeEventListener("vnp-format", format);
+      view.contentDOM.removeEventListener("contextmenu", sourceContext);
+      view.contentDOM.removeEventListener("beforeinput", sourceInput, true);
+      document.removeEventListener("mousedown", outside, true);
+    };
   }, [source, visual, view]);
   function render(n: RootContent): ReactNode {
     const start = n.position?.start.offset ?? 0;
@@ -122,13 +272,29 @@ export default function Markdown({ source, id, view, visual }: Props) {
       "children" in n && n.type !== "table"
         ? n.children.map((c, i) => <Fragment key={i}>{render(c)}</Fragment>)
         : null;
+    // GFM drops spaces after inline formatting at the end of a block.
+    const tail =
+      n.type === "heading" || n.type === "paragraph"
+        ? n.children.at(-1)
+        : undefined;
+    const offset = tail?.position?.end.offset;
+    const whitespace =
+      offset !== undefined && tail?.type !== "text"
+        ? source.slice(offset).match(/^[ \t]+(?=\n|$)/)?.[0]
+        : undefined;
+    const suffix = whitespace ? (
+      <span data-offset={offset}>{whitespace}</span>
+    ) : null;
     switch (n.type) {
       case "heading":
         return createElement(
           "h" + n.depth,
           null,
           n.children.length ? (
-            children
+            <>
+              {children}
+              {suffix}
+            </>
           ) : (
             <span data-offset={start + raw.length}>
               <br />
@@ -136,14 +302,17 @@ export default function Markdown({ source, id, view, visual }: Props) {
           ),
         );
       case "paragraph":
-        return <p>{children}</p>;
+        return (
+          <p>
+            {children}
+            {suffix}
+          </p>
+        );
       case "text": {
         // GFM trims trailing spaces while the caret may still be after them.
         const trailing =
           source.slice(start + raw.length).match(/^[ \t]+(?=\n|$)/)?.[0] ?? "";
-        return (
-          <span data-offset={start}>{visual ? raw + trailing : n.value}</span>
-        );
+        return <span data-offset={start}>{raw + trailing}</span>;
       }
       case "strong":
         return <strong>{children}</strong>;
@@ -154,7 +323,7 @@ export default function Markdown({ source, id, view, visual }: Props) {
       case "inlineCode":
         return (
           <code data-offset={start + (raw.match(/^`+/)?.[0].length ?? 1)}>
-            {visual ? raw.replace(/^`+|`+$/g, "") : n.value}
+            {raw.replace(/^`+|`+$/g, "")}
           </code>
         );
       case "code":
@@ -171,11 +340,15 @@ export default function Markdown({ source, id, view, visual }: Props) {
         const box = raw.match(/^\s*(?:[-+*]|\d+[.)])\s+\[([ xX])\]/);
         return (
           <li>
+            {n.children.length === 0 && (
+              <span data-offset={start + raw.length}>
+                <br />
+              </span>
+            )}
             {box && n.checked != null && (
               <input
                 type="checkbox"
                 checked={n.checked}
-                disabled={!visual}
                 onChange={() => {
                   const at = start + box[0].length - 2;
                   change(at, at + 1, n.checked ? " " : "x");
@@ -270,24 +443,55 @@ export default function Markdown({ source, id, view, visual }: Props) {
       <div
         className="prose"
         ref={ref}
-        contentEditable={visual ? "plaintext-only" : false}
+        contentEditable="plaintext-only"
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Editor visual Markdown"
         suppressContentEditableWarning
         spellCheck={false}
         onMouseDown={() => show(undefined)}
         onScroll={() => show(undefined)}
         onKeyDown={(e) => {
           if (e.key === "Escape") show(undefined);
+          if (
+            [
+              "Home",
+              "End",
+              "ArrowLeft",
+              "ArrowRight",
+              "ArrowUp",
+              "ArrowDown",
+            ].includes(e.key)
+          ) {
+            pending.current = undefined;
+            logical.current = undefined;
+          }
           if (e.ctrlKey && ["z", "y"].includes(e.key.toLowerCase())) {
             e.preventDefault();
-            if (e.key.toLowerCase() === "y" || e.shiftKey) redo(view);
-            else undo(view);
-            caret.current = view.state.selection.main.head;
+            e.currentTarget.dispatchEvent(
+              new Event(
+                e.key.toLowerCase() === "y" || e.shiftKey
+                  ? "vnp-redo"
+                  : "vnp-undo",
+              ),
+            );
           }
+        }}
+        onCut={(e) => {
+          // A native cut must not mutate the projection outside CodeMirror.
+          e.preventDefault();
+          const range = current();
+          if (!range || range.from === range.to) return;
+          e.clipboardData.setData(
+            "text/plain",
+            getSelection()?.toString() ?? "",
+          );
+          change(range.from, range.to, "");
         }}
         onPaste={(e) => {
           e.preventDefault();
-          const range = selection(ref.current!);
-          if (visual && range)
+          const range = current();
+          if (range)
             change(
               range.from,
               range.to,
@@ -295,23 +499,15 @@ export default function Markdown({ source, id, view, visual }: Props) {
             );
         }}
         onContextMenu={(e) => {
-          if (!visual) return;
           e.preventDefault();
-          const selected = selection(ref.current!);
-          if (selected && selected.from !== selected.to)
-            show({
-              ...selected,
-              x: Math.max(4, Math.min(innerWidth - 300, e.clientX)),
-              y: Math.max(38, e.clientY - 45),
-            });
+          open(false, e.clientX, e.clientY);
         }}
       >
         {tree.children.map((node, i) => {
           const previous = tree.children[i - 1]?.position?.end.offset ?? 0;
           const start = node.position?.start.offset ?? 0;
-          const blanks = visual
-            ? source.slice(previous, start).split("\n").length - (i ? 3 : 1)
-            : 0;
+          const blanks =
+            source.slice(previous, start).split("\n").length - (i ? 3 : 1);
           return (
             <Fragment key={i}>
               {Array.from({ length: Math.max(0, blanks) }, (_, j) => (
@@ -323,20 +519,26 @@ export default function Markdown({ source, id, view, visual }: Props) {
             </Fragment>
           );
         })}
-        {visual &&
-          (!tree.children.length ||
-            (source.endsWith("\n") && last < source.length)) && (
-            <p data-offset={source.length}>
-              <br />
-            </p>
-          )}
+        {(!tree.children.length ||
+          (source.endsWith("\n") && last < source.length)) && (
+          <p data-offset={source.length}>
+            <br />
+          </p>
+        )}
       </div>
-      {visual && popup && (
+      {popup && (
         <Format
           range={popup}
           source={source}
           change={change}
-          close={() => show(undefined)}
+          tree={tree}
+          pending={pending.current}
+          arm={(p) => {
+            pending.current = p;
+            if (!p.code && p.at !== popup.from) logical.current = p.at;
+            restore({ ...popup, from: p.at, to: p.at });
+          }}
+          close={() => restore(popup)}
         />
       )}
     </>
