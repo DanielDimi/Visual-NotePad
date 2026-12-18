@@ -1,4 +1,10 @@
-import { selected, validateTheme, dark, type Theme } from "./themes";
+import {
+  selected,
+  validateTheme,
+  dark,
+  validatePreferences,
+  type Theme,
+} from "./themes";
 import { open } from "node:fs/promises";
 import { nativeTheme } from "electron";
 import {
@@ -334,6 +340,19 @@ else
       Menu.setApplicationMenu(null);
       store = new Store(join(app.getPath("userData"), "session.sqlite"));
       state = store.load();
+      // Bad palette metadata should never prevent access to a recovered draft.
+      if (state.workspace) {
+        try {
+          validatePreferences(state.workspace);
+        } catch {
+          delete state.workspace.theme;
+          delete state.workspace.custom;
+          dialog.showErrorBox(
+            "Temas",
+            "Preferencias de color no válidas. Se usará el tema predeterminado del perfil.",
+          );
+        }
+      }
       syncLayout();
       // Start disk reads while Electron initializes the window. Bound peak buffers.
       async function reload(doc: Doc) {
@@ -371,6 +390,7 @@ else
         win.focus();
       });
       win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      win.webContents.session.setPermissionCheckHandler(() => false);
       ipcMain.handle("theme", async (event, action, value) => {
         if (
           event.senderFrame !== win.webContents.mainFrame ||
@@ -491,12 +511,14 @@ else
         try {
           validate(ws);
           state.active = "";
+          const next = selected(ws),
+            previous = selected(state.workspace!);
           if (
-            ws.theme !== state.workspace?.theme ||
-            ws.dark !== state.workspace?.dark ||
-            ws.custom?.length
+            dark(next) !== dark(previous) ||
+            next.colors.title !== previous.colors.title ||
+            next.colors.ink !== previous.colors.ink
           )
-            win.setTitleBarOverlay(overlay(selected(ws)));
+            win.setTitleBarOverlay(overlay(next));
           syncLayout(ws);
           schedule();
           return "";

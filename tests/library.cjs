@@ -47,6 +47,9 @@ async function run() {
   try {
     await start();
     await title("Elegir biblioteca").click();
+    await page.locator(".library button[aria-expanded]").click();
+    await page.keyboard.press("Control+Shift+f");
+    await page.locator(".library input:focus").waitFor();
     await title("Nueva carpeta").click();
     await submit("DAW");
     await title("DAW").waitFor();
@@ -109,6 +112,19 @@ async function run() {
     }
     await trash();
     assert.equal(await fs.readFile(note, "utf8"), "external");
+    await app.evaluate(({ dialog }, note) => {
+      dialog.showMessageBox = async () => {
+        await process
+          .getBuiltinModule("fs/promises")
+          .writeFile(note, "changed while confirming");
+        return { response: 1 };
+      };
+    }, note);
+    const conflict = await page.evaluate(() =>
+      window.notes.library({ action: "delete", path: "DAW/Web.md" }),
+    );
+    assert.match(conflict.error, /contenido ha cambiado/);
+    assert.equal(await fs.readFile(note, "utf8"), "changed while confirming");
     await app.evaluate(({ dialog }) => {
       dialog.showMessageBox = async () => ({ response: 1 });
     });
@@ -116,7 +132,7 @@ async function run() {
     await title("Gestionar DAW/Web.md").waitFor({ state: "detached" });
     assert.equal(
       await fs.readFile(path.join(root, "trashed"), "utf8"),
-      "external",
+      "changed while confirming",
     );
     const second = path.join(dir, "Otra");
     await fs.mkdir(second);

@@ -1,5 +1,5 @@
 import { BrowserWindow, dialog, shell } from "electron";
-import { realpath } from "node:fs/promises";
+import { realpath, lstat } from "node:fs/promises";
 import { relative, sep } from "node:path";
 import {
   affected,
@@ -83,9 +83,23 @@ export async function manage(
         throw Error(
           "Hay cambios pendientes. Guarda una copia antes de eliminar.",
         );
-      const count = item.folder
-        ? (await libraryItems(state, "", true, item.path)).length
-        : 0;
+      // Compare identities as well as counts when the user confirms a deletion.
+      const inventory = async () => {
+        const children = item.folder
+          ? await libraryItems(state, "", true, item.path)
+          : [];
+        const entries = [];
+        for (const entry of [path, ...children.map((c) => c.path)]) {
+          const verified = await resolveItem(root, entry);
+          const info = await lstat(verified.path, { bigint: true });
+          entries.push(
+            [entry, info.ino, info.size, info.mtimeNs, info.ctimeNs].join("|"),
+          );
+        }
+        return entries.sort();
+      };
+      const before = await inventory();
+      const count = before.length - 1;
       const answer = await dialog.showMessageBox(win, {
         type: "warning",
         message: "¿Enviar a la papelera «" + path + "»?",
@@ -97,14 +111,11 @@ export async function manage(
         cancelId: 0,
       });
       if (answer.response !== 1) return;
-      await resolveItem(root, path);
       if (
-        item.folder &&
-        (await libraryItems(state, "", true, item.path)).length !== count
+        docs.some((d) => d.dirty) ||
+        JSON.stringify(before) !== JSON.stringify(await inventory())
       )
-        throw Error(
-          "El contenido de la carpeta ha cambiado. Revisa la biblioteca.",
-        );
+        throw Error("El contenido ha cambiado. Revisa la biblioteca.");
       await shell.trashItem(item.path);
       state.docs = state.docs.filter((d) => !docs.includes(d));
     }

@@ -110,17 +110,16 @@ function App() {
       }
     } finally {
       root.inert = false;
-      requestAnimationFrame(() => {
-        if (
-          savedRange &&
-          visual?.isConnected &&
-          visual.contains(savedRange.startContainer)
-        ) {
-          visual.focus({ preventScroll: true });
-          getSelection()?.removeAllRanges();
-          getSelection()?.addRange(savedRange);
-        } else focusEditor();
-      });
+      // Restore focus before the next keyboard event, including quick saves.
+      if (
+        savedRange &&
+        visual?.isConnected &&
+        visual.contains(savedRange.startContainer)
+      ) {
+        visual.focus({ preventScroll: true });
+        getSelection()?.removeAllRanges();
+        getSelection()?.addRange(savedRange);
+      } else focusEditor();
     }
   }
   async function library(request: LibraryRequest) {
@@ -156,7 +155,7 @@ function App() {
     window.notes.status(report);
     void run("session");
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     function handle(e: KeyboardEvent) {
       if (
         editing ||

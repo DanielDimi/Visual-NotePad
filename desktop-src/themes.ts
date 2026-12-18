@@ -125,8 +125,8 @@ export function validatePreferences(ws: Preferences) {
     (!Array.isArray(ws.custom) || ws.custom.length > 32)
   )
     throw Error("Máximo de 32 temas personalizados.");
-  const names = new Set<string>();
-  for (const t of available(ws)) {
+  const names = new Set(presets.map((t) => t.name.toLowerCase()));
+  for (const t of ws.custom ?? []) {
     const key = validateTheme(t).name.toLowerCase();
     if (names.has(key)) throw Error("El nombre ya existe.");
     names.add(key);

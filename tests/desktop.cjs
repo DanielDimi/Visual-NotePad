@@ -73,10 +73,21 @@ async function run() {
     assert.equal(await fs.readFile(file, "utf8"), "<?php\r\n// saved");
     await page.keyboard.insertText(" extra");
     await page.getByText(/Borrador protegido/).waitFor();
+    assert.equal(
+      await page.locator(".cm-line").last().innerText(),
+      "// saved extra",
+    );
     await memory();
-    await page.keyboard.press("Control+Tab");
-    await page.locator(".cm-content").getByText(/draft/).waitFor();
-    await page.keyboard.press("Control+Shift+Tab");
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press("Control+Tab");
+      await page.locator(".cm-content:focus").getByText(/draft/).waitFor();
+      await page.keyboard.press("Control+Shift+Tab");
+      await page.locator("nav .selected").getByText("sample.php").waitFor();
+      assert.equal(
+        await page.locator(".cm-content:focus .cm-line").last().innerText(),
+        "// saved extra",
+      );
+    }
     await page
       .locator(".cm-content")
       .getByText(/saved extra/)

@@ -59,7 +59,11 @@ export function Library({ root, run }: Props) {
   return (
     <div className="library">
       <h4>
-        <button title={root || "Biblioteca"} onClick={() => toggle(!collapsed)}>
+        <button
+          title={root || "Biblioteca"}
+          aria-expanded={!collapsed}
+          onClick={() => toggle(!collapsed)}
+        >
           <BookOpen />
           Biblioteca
         </button>

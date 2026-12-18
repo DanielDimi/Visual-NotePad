@@ -45,6 +45,12 @@ export function Menus({ session, update, run, advanced }: Props) {
   }
   function sidebar(selector: string) {
     if (ws.hidden) update({ ...ws, hidden: false });
+    if (selector.startsWith(".library"))
+      document
+        .querySelector<HTMLButtonElement>(
+          '.library button[aria-expanded="false"]',
+        )
+        ?.click();
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>("aside " + selector)?.focus(),
     );
