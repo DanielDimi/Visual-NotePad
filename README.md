@@ -1,13 +1,16 @@
 # Visual NotePad
 
-Editor local para Windows x64, candidato **v1.0.0-rc.2**. Incluye biblioteca de notas Markdown, edición visual, grupos de editores y recuperación de borradores. Los perfiles nuevos arrancan en oscuro y recuerdan la elección de tema.
+Editor local para Windows x64, **v1.0.0**. Incluye biblioteca de notas Markdown, edición visual, grupos de editores y recuperación de borradores. Los perfiles nuevos arrancan en oscuro y recuerdan la elección de tema.
 
 ## Instalar o actualizar en Windows x64
 
-- Cierra Visual NotePad. Ejecuta `Visual-NotePad-1.0.0-rc.2-x64-setup.exe` y sigue el asistente por usuario. Para actualizar, conserva la misma cuenta y ubicación. Abre Visual NotePad desde Inicio.
-- Para ejecutar sin instalar, extrae **todo** `Visual-NotePad-1.0.0-rc.2-x64-portable.zip` en una carpeta nueva y abre `Visual NotePad.exe`. Ambos formatos incluyen Electron y su entorno de ejecución. Funcionan sin conexión y sin instalar Node.js.
-- Ambos comparten el perfil de Windows en `%APPDATA%\Visual NotePad`. El ZIP transporta los binarios. La sesión, preferencias y borradores se quedan en el equipo. La biblioteca permanece en la carpeta elegida. Conserva una copia de ambas carpetas antes de probar una candidata, con la aplicación cerrada.
-- La candidata carece de firma digital y Windows puede advertir sobre el editor desconocido. Verifica la procedencia y el SHA-256 antes de ejecutar. La distribución y las actualizaciones son manuales.
+[Descargas y notas de la versión](https://github.com/DanielDimi/Visual-NotePad/releases/tag/v1.0.0) · [Historial](CHANGELOG.md)
+
+- Cierra Visual NotePad. Ejecuta `Visual-NotePad-1.0.0-x64-setup.exe` y sigue el asistente por usuario. El acceso de Inicio se llama **Visual NotePad 1**. La instalación utiliza su propia carpeta de programas. Para actualizar, cierra la aplicación e instala sobre la misma cuenta.
+- **Si utilizabas RC 1 o RC 2**, la nueva instalación se registra por separado y reutiliza tu perfil. No ejecutes el desinstalador antiguo si la carpeta contiene proyectos o documentos. Puede borrar el directorio completo. Haz una copia independiente de los datos antes de gestionar esa instalación anterior.
+- Para ejecutar sin instalar, extrae **todo** `Visual-NotePad-1.0.0-x64-portable.zip` en una carpeta nueva y abre `Visual NotePad.exe`. Ambos formatos incluyen Electron y su entorno de ejecución. Funcionan sin conexión y sin instalar Node.js.
+- Ambos comparten el perfil de Windows en `%APPDATA%\Visual NotePad`. El ZIP transporta los binarios. La sesión, preferencias y borradores se quedan en el equipo. La biblioteca permanece en la carpeta elegida. Conserva una copia de ambas carpetas antes de actualizar, con la aplicación cerrada.
+- La aplicación carece de firma digital y Windows puede advertir sobre el editor desconocido. Verifica la procedencia y el SHA-256 antes de ejecutar. La distribución y las actualizaciones son manuales.
 
 ## Espacio de trabajo
 
@@ -18,12 +21,21 @@ La barra junto a **VNP** se maneja con el ratón o con F10, flechas, Intro y Esc
 - **View** permite ir al explorador, biblioteca y borradores recuperados, cambiar el modo Markdown del grupo activo, tema, zoom y pantalla completa.
 - **Help** muestra los atajos y la versión. El enlace a GitHub abre el navegador y requiere conexión. El editor funciona sin red.
 
-El botón lateral pliega el explorador. Arrastra su borde para cambiar el ancho. La luna y el sol alternan los temas.
+El botón lateral pliega el explorador. Arrastra su borde para cambiar el ancho. La luna y el sol dan acceso rápido a Visual Light y Visual Dark.
 
 1. Pulsa **+** en la fila de pestañas del grupo donde quieres crear un documento.
 2. Los grupos se crean exclusivamente por arrastre. Ajusta cada separador con el puntero o las flechas del teclado. El último grupo permanece disponible aunque cierres todos los documentos.
 3. Arrastra una pestaña o un archivo del explorador al borde superior, inferior, izquierdo o derecho. El área sombreada anticipa la división. En las esquinas gana el borde más cercano en proporción al tamaño del editor. En caso de empate se usa izquierda o derecha. Suelta en el centro para abrir o mover dentro del grupo, o sobre una pestaña para insertar delante. Al mover la última pestaña se elimina el grupo vacío. **Unir grupo** traslada sus pestañas al primer grupo restante.
 4. Selecciona el editor que quieres guardar. La barra inferior refleja el documento activo. Al salir se conservan las divisiones, pestañas, selecciones, grupo activo, tema y ancho y visibilidad del explorador. Para volver a navegar por una carpeta, ábrela de nuevo.
+
+## Temas
+
+**View → Themes** permite elegir Visual Dark, Visual Light, Midnight, Dracula, Nord o Monokai. Los perfiles anteriores conservan la preferencia clara u oscura. CodeMirror, Shiki y los componentes de la aplicación comparten los colores. Los diálogos nativos usan el esquema claro u oscuro que admite Windows.
+
+1. Abre **View → Themes → Advanced…** y elige una paleta de origen. Pulsa **Crear copia** o **Duplicar** y escribe un nombre único.
+2. Cambia las muestras o introduce valores `#RRGGBB`. La previsualización actualiza 18 colores, incluidos fondos, pestañas, selección y sintaxis. El texto principal requiere contraste de al menos 3 a 1 con los fondos principales. Se trata de una comprobación parcial de legibilidad.
+3. **Guardar** aplica los cambios. **Cancelar** o Escape restaura la paleta anterior. **Restablecer** recupera los colores del predefinido de origen. Para renombrar, cambia el nombre de un tema propio y guarda. La eliminación tiene confirmación.
+4. **Exportar JSON** crea un archivo nuevo sin sobrescribir otro. **Importar JSON** carga una vista previa. Pulsa Guardar para conservarla. Se admiten hasta 32 temas propios y archivos UTF-8 de hasta 16 KiB, con los campos `version` (1), `name`, `base` y `colors`. Utiliza un tema exportado como plantilla. Se rechazan claves adicionales, CSS libre y valores inválidos.
 
 ## Biblioteca y borradores
 
@@ -41,9 +53,9 @@ Abre un archivo `.md` o crea un documento sin nombre. Cada grupo recuerda su pro
 - **Visual** permite escribir sobre el documento formateado y marcar tareas.
 - **Dividido** permite editar la fuente y el documento formateado en paralelo. Ambas superficies comparten el historial de CodeMirror y sincronizan el desplazamiento proporcionalmente.
 
-Haz clic derecho en Visual o en cualquiera de los dos paneles de Dividido. **Edit → Format Markdown** abre la misma barra. Con texto seleccionado puedes aplicar negrita, cursiva, tachado, enlace o código en línea. Sin selección puedes activar formatos para la próxima escritura. El botón **H** ofrece texto normal y seis niveles de encabezados. Encabezados y listas actúan sobre la línea actual o las líneas seleccionadas. Los botones resaltan el formato detectado. Usa Código para ajustes de delimitadores anidados o construcciones protegidas.
+Haz clic derecho en Visual o en cualquiera de los dos paneles de Dividido. **Edit → Format Markdown** abre la misma barra. Con texto seleccionado puedes aplicar negrita, cursiva, tachado, enlace o código en línea. Sin selección puedes activar formatos para la próxima escritura. El botón **H** ofrece texto normal y seis niveles de encabezados. El desplegable flota debajo de la barra y adapta su altura o se abre hacia arriba si falta espacio. Encabezados y listas actúan sobre la línea actual o las líneas seleccionadas. Los botones resaltan el formato detectado. Usa Código para ajustes de delimitadores anidados o construcciones protegidas.
 
-Los bloques delimitados admiten selección de lenguaje y copia de su contenido. Shiki carga los temas y las gramáticas locales al necesitarlos. Los lenguajes desconocidos y los bloques de más de 50 000 caracteres se muestran como texto plano.
+Los bloques delimitados admiten selección de lenguaje y copia de su contenido. Shiki carga las gramáticas locales bajo demanda y usa variables CSS. Los lenguajes desconocidos y los bloques de más de 50 000 caracteres se muestran como texto plano.
 
 ### Conversión y seguridad
 
@@ -62,7 +74,7 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia empaquetada y ejecuta `npm.cmd run package`. La salida queda en `release\1.0.0-rc.2\`. La primera compilación descarga herramientas. La publicación automática está deshabilitada.
+Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia empaquetada y ejecuta `npm.cmd run package`. La salida queda en `release\1.0.0\`. La primera compilación descarga herramientas. La publicación automática está deshabilitada.
 
 ## Atajos
 
@@ -81,7 +93,7 @@ Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia e
 | Cortar / copiar / pegar / seleccionar todo | Ctrl+X / Ctrl+C / Ctrl+V / Ctrl+A |
 | Deshacer / rehacer | Ctrl+Z / Ctrl+Y |
 
-El punto verde identifica cambios pendientes. **Borrador protegido** confirma la persistencia local. La aplicación comprueba cambios en disco al recuperar el foco, cada 15 segundos y antes de escribir. Si se detecta un conflicto, se pausa el autoguardado de esa nota. Usa **Guardar como** con otro nombre para conservar ambas versiones. Al cerrar una pestaña modificada puedes guardar, conservar su borrador en el lateral, descartar o cancelar. Salir mantiene el orden y la pestaña activa.
+El punto de color de la pestaña identifica cambios pendientes. **Borrador protegido** confirma la persistencia local. La aplicación comprueba cambios en disco al recuperar el foco, cada 15 segundos y antes de escribir. Si se detecta un conflicto, se pausa el autoguardado de esa nota. Usa **Guardar como** con otro nombre para conservar ambas versiones. Al cerrar una pestaña modificada puedes guardar, conservar su borrador en el lateral, descartar o cancelar. Salir mantiene el orden y la pestaña activa.
 
 ## Diseño y límites
 
@@ -91,6 +103,8 @@ El punto verde identifica cambios pendientes. **Borrador protegido** confirma la
 - Archivos UTF-8 de hasta 16 MiB. Se conserva el BOM y se utiliza el primer tipo de salto de línea detectado en todo el archivo. Los nuevos usan CRLF. Los archivos binarios con NUL y las secuencias UTF-8 inválidas se rechazan.
 - El guardado sincroniza un temporal vecino, compara SHA-256 y renombra. Queda una pequeña ventana de carrera entre comparación y reemplazo. La biblioteca requiere almacenamiento local.
 - TypeScript y los paquetes de tipos verifican los dos procesos. Vite compila la interfaz. electron-builder sustituye a Electron Packager para crear el asistente NSIS y el ZIP desde la misma compilación. Prettier uniforma el formato. Las dependencias se instalan para desarrollo porque la interfaz queda empaquetada y el proceso principal utiliza módulos integrados.
+
+El instalador usa una identidad nueva desde RC 3. `build/installer.nsh` limita la limpieza a rutas de la aplicación y evita el borrado recursivo. Al cambiar Electron, revisa la lista de binarios y locales y vuelve a comprobar instalación, actualización y desinstalación. Los ajustes de dependencias en `package.json` fijan versiones corregidas de tar, glob, minimatch, semver y ASAR. Los objetivos compatibles son NSIS y ZIP para Windows x64. No se ha validado Squirrel.
 
 ## Verificación
 
@@ -103,7 +117,9 @@ node tests/desktop.cjs
 node tests/markdown.cjs
 node tests/library.cjs
 node tests/ux.cjs
+node tests/themes.cjs
 node tests/performance.cjs
+node tests/startup.cjs
 ```
 
 El ejecutor integrado de Node comprueba guardado, conflictos, codificación y persistencia. Playwright Core controla el ejecutable con un perfil temporal, sustituye los diálogos de selección, desactiva la red de la pestaña y termina el árbol de procesos de prueba para comprobar la recuperación. Cierra otras instancias antes de medir. Los tiempos incluyen la automatización hasta mostrar el editor, con caché del sistema sin controlar. Se suman los conjuntos de trabajo de los procesos de Electron, que pueden contar páginas compartidas varias veces. También se informa de memoria privada en MiB.
@@ -190,7 +206,7 @@ Huellas de esta compilación local, verificables con `Get-FileHash` en PowerShel
 | Visual-NotePad-1.0.0-rc.1-x64-setup.exe | `C172B96FC87B673A704B130329F1AE67564D3B795C1E2473AF9CA18C2CAE1B25` |
 | Visual-NotePad-1.0.0-rc.1-x64-portable.zip | `A4F930C20AD67D191E221A041BE50544C9B31FB699D0F184D51E5CE5FA4FC7E6` |
 
-El 18 de diciembre de 2026, `npm audit` informó de 12 avisos moderados y uno alto en `tar` dentro de la cadena de herramientas. `npm audit --omit=dev` informó de cero avisos. Todos los paquetes npm están clasificados como desarrollo, incluidos los que Vite incorpora al código final, así que este último resultado por sí solo no acredita la seguridad del ejecutable. Revisar las actualizaciones de herramientas antes de la versión estable.
+En la RC 1, `npm audit` informó de 12 avisos moderados y uno alto en `tar` dentro de la cadena de herramientas. Se actualizaron las dependencias afectadas en la fase 5. La auditoría completa incluye las dependencias de desarrollo porque Vite incorpora parte de ellas al ejecutable.
 
 ## Fase 4.1 · v1.0.0-rc.2
 
@@ -220,3 +236,30 @@ En una ejecución de carga la apertura de 2 MiB tardó 81 ms y la edición 17 ms
 | --- | --- |
 | Visual-NotePad-1.0.0-rc.2-x64-setup.exe | `BBB3E1A0516A9119182C46C82D2A46A9E2B74FC6715DE90FACD5160635100530` |
 | Visual-NotePad-1.0.0-rc.2-x64-portable.zip | `5A86B9ECB0FA2F9563F81D915E91B9544F43F43C7D2FA488DAAC80A877F46B7C` |
+
+## Fases 4.2 y 5 · 1.0.0
+
+Pasaron 14 pruebas unitarias, compilación TypeScript y los recorridos de interfaz, Markdown, biblioteca, temas, escritorio y carga. Se comprobó el selector de encabezados en Visual y Dividido, el color efectivo del código en las seis paletas, JSON inválido y migraciones de perfiles temporales de RC 1 y RC 2. La auditoría completa de npm informó de cero vulnerabilidades conocidas. La revisión de teclado y foco no incluye una certificación de accesibilidad ni pruebas con lector de pantalla.
+
+Un cierre forzado durante los cambios rápidos de pestaña podía recuperar el texto con otra pestaña activa. Ahora se guarda la selección al cambiar de pestaña o grupo. Tres repeticiones del ejecutable corregido restauraron la sesión tras alternar documentos y terminar el proceso por la fuerza. Para el contenido recién tecleado sigue siendo importante esperar a **Borrador protegido**.
+
+### Mediciones de Windows x64
+
+| Escenario | RC 2 histórica | 1.0.0 |
+| --- | ---: | ---: |
+| Arranque hasta el editor | 606 ms | 829 ms |
+| Memoria privada inicial | 185,2 MiB | 178,3 MiB |
+| Memoria privada con dos pestañas | 235,2 MiB | 222,0 MiB |
+| Conjunto de trabajo inicial | 358,1 MiB | 350,4 MiB |
+| Conjunto de trabajo con dos pestañas | 380,1 MiB | 365,7 MiB |
+| Markdown con Shiki | 294,4 MiB | 282,0 MiB |
+| Diez pestañas y tres grupos | 265,7 MiB | 261,5 MiB |
+| Abrir y editar texto de 2 MiB | 81 y 17 ms | 136 y 16 ms |
+
+Las cinco primeras filas son medianas de tres recorridos de escritorio. Las restantes corresponden a una ejecución y la apertura fue más lenta que en la medición histórica. La carga del equipo varía. Para comparar el inicio en la misma sesión, se ejecutó `node tests/startup.cjs "release/1.0.0-rc.2/win-unpacked/Visual NotePad.exe"` alternando perfiles nuevos. RC 2 registró 800, 968 y 931 ms, con mediana de 931 ms y 180,5 MiB privados. La versión 1.0.0 registró 1037, 911 y 863 ms, con mediana de 911 ms y 179,1 MiB. La muestra es pequeña para inferir una mejora general.
+
+### Distribución verificada
+
+En Windows x64 se probó la instalación silenciosa por usuario en una carpeta nueva, la actualización desde una RC 3 interna y la desinstalación. Se conservaron una nota testigo y un perfil aislado con Nord, Dividido y un borrador. El ZIP extraído abrió ese perfil sin conexión. No se usó una máquina virtual limpia ni se recorrieron manualmente las pantallas del asistente.
+
+7-Zip validó ambos paquetes. Al leer el archivo interno de NSIS avisó de datos adicionales al final del archivo comprimido. El código de ambos paquetes coincidió con el probado. SHA-256 de `resources/app.asar` según la compilación local, `6E349061C8E0E1C90461629B9A4D65EC636CBFFE473A7CD5286BAD58446A9013`. Consulta `SHA256SUMS.txt` en la versión de GitHub para comprobar las descargas.

@@ -1,6 +1,6 @@
 # Visual NotePad — especificación de producto y plan de desarrollo
 
-Versión 1.0.0-rc.2 · 18 de diciembre de 2026
+Versión 1.0.0 · 18 de diciembre de 2026
 
 ## 1. Objetivo
 
@@ -138,6 +138,18 @@ La verificación incluye cambio de modos con comparación de bytes, imágenes re
 - Compartir el documento y el historial de CodeMirror entre fuente y edición visual. Mantener el aislamiento, las referencias protegidas y el uso local.
 - Probar menús por teclado y ratón, edición en ambos sentidos, guardado múltiple, recuperación y rendimiento. Regenerar instalador y ZIP de la candidata sin publicar la edición definitiva.
 
+### Fase 4.2 — Selector de encabezados y temas
+
+- Anclar el desplegable a la barra flotante sin modificar sus dimensiones, la selección ni el desplazamiento del editor. Adaptar la apertura inferior o superior al espacio de la ventana.
+- Centralizar seis temas predefinidos y sus colores. Compartir la paleta con CodeMirror y Shiki. Conservar Visual Dark de inicio y migrar la preferencia clara u oscura anterior.
+- Crear, modificar, restablecer, duplicar, renombrar y eliminar paletas personales. Previsualizar, validar y guardar JSON sin conexión.
+
+### Fase 5 — Validación y publicación
+
+- Auditar dependencias y acceso a disco, comprobar la recuperación tras fallos y los cambios de tema y grupo. Medir el rendimiento del ejecutable.
+- Separar la instalación estable de los registros de RC 1 y RC 2. Evitar la eliminación recursiva. Comprobar instalación por usuario, actualización y desinstalación con archivos testigo y perfil temporal.
+- Preparar instalador NSIS y ZIP para Windows x64, notas de versión y sumas SHA-256. Etiquetar y publicar 1.0.0 únicamente tras superar las comprobaciones, conservando la visibilidad del repositorio.
+
 ## 6. Criterios de aceptación mínimos
 
 1. Abrir un .php, modificarlo, guardarlo y comprobar el contenido en otro editor.
@@ -156,7 +168,7 @@ La verificación incluye cambio de modos con comparación de bytes, imágenes re
 - Electron, React, TypeScript, Vite, CodeMirror 6, remark, Shiki y SQLite integrado.
 - El usuario elige la carpeta de biblioteca y puede cambiarla desde el lateral.
 - Al cerrar una pestaña modificada se puede guardar, conservar el borrador, descartar o cancelar. Los conflictos de disco detienen el autoguardado y permiten guardar una copia.
-- Objetivos medibles de consumo de RAM y tiempo de inicio, tras obtener una versión base.
+- Comparaciones de arranque y memoria privada con los perfiles temporales documentados en README.md.
 
 ## 8. Prompt inicial para Codex
 
