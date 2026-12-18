@@ -14,7 +14,9 @@ async function run() {
       executablePath: dev
         ? require("electron")
         : path.resolve(
-            "release/phase3/Visual NotePad-win32-x64/Visual NotePad.exe",
+            "release/" +
+              require("../package.json").version +
+              "/win-unpacked/Visual NotePad.exe",
           ),
       args: [
         "--user-data-dir=" + path.join(dir, "profile"),

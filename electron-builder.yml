@@ -1,0 +1,22 @@
+appId: com.danieldimi.visualnotepad
+directories:
+  output: release/${version}
+files:
+  - desktop/**/*.js
+  - dist/**/*
+electronLanguages:
+  - es
+  - en-US
+win:
+  target: [nsis, zip]
+  icon: build/icon.ico
+  artifactName: Visual-NotePad-${version}-x64-portable.${ext}
+nsis:
+  artifactName: Visual-NotePad-${version}-x64-setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  installerLanguages: [es_ES, en_US]
+  runAfterFinish: false

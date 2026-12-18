@@ -6,7 +6,11 @@ const assert = require("node:assert/strict");
 const dev = process.argv.includes("--dev");
 const executablePath = dev
   ? require("electron")
-  : path.resolve("release/phase3/Visual NotePad-win32-x64/Visual NotePad.exe");
+  : path.resolve(
+      "release/" +
+        require("../package.json").version +
+        "/win-unpacked/Visual NotePad.exe",
+    );
 async function run() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vnp-ui-"));
   const file = path.join(dir, "sample.php");
@@ -48,6 +52,7 @@ async function run() {
     await page.locator(".cm-content").waitFor();
     console.log("ms to editor", Math.round(performance.now() - begin));
     await memory();
+    assert.ok(await page.locator(".app.dark").count());
     await page.keyboard.insertText(
       "draft <script>window.injected=true</script>",
     );
@@ -69,6 +74,13 @@ async function run() {
     await page.keyboard.insertText(" extra");
     await page.getByText(/Borrador protegido/).waitFor();
     await memory();
+    await page.keyboard.press("Control+Tab");
+    await page.locator(".cm-content").getByText(/draft/).waitFor();
+    await page.keyboard.press("Control+Shift+Tab");
+    await page
+      .locator(".cm-content")
+      .getByText(/saved extra/)
+      .waitFor();
     const snapshotBeforeKill = await page.evaluate(
       async () => (await window.notes.run("session")).session,
     );
@@ -200,6 +212,20 @@ async function run() {
       .waitFor();
     await page.locator("section").nth(0).getByText(/left/).waitFor();
     await page.locator("section").nth(1).getByText(/right/).waitFor();
+    await page.keyboard.press("F6");
+    await page.locator("section.active").getByText(/left/).waitFor();
+    await page.keyboard.press("Shift+F6");
+    await page
+      .locator("section.active")
+      .getByText(/bottom/)
+      .waitFor();
+    const handle = page.getByRole("separator").first();
+    await handle.press("ArrowRight");
+    assert.equal((await snapshot()).width, expected.width + 16);
+    await page.keyboard.press("Control+Shift+e");
+    await page.locator("aside").waitFor({ state: "hidden" });
+    await page.keyboard.press("Control+Shift+e");
+    await page.locator("aside").waitFor();
     await page.getByTitle("Explorador", { exact: true }).click();
     assert.equal(await page.locator("aside").isVisible(), false);
     await page.locator(".active").getByTitle("Unir grupo").click();

@@ -6,7 +6,11 @@ const assert = require("node:assert/strict");
 const dev = process.argv.includes("--dev");
 const executablePath = dev
   ? require("electron")
-  : path.resolve("release/phase3/Visual NotePad-win32-x64/Visual NotePad.exe");
+  : path.resolve(
+      "release/" +
+        require("../package.json").version +
+        "/win-unpacked/Visual NotePad.exe",
+    );
 async function run() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vnp-markdown-"));
   const file = path.join(dir, "note.md");
