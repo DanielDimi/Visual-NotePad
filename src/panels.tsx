@@ -12,6 +12,7 @@ import {
   Columns2,
   Rows2,
   PanelTopClose,
+  BookOpen,
 } from "lucide-react";
 import type { Doc, Edit } from "../desktop-src/model";
 import {
@@ -214,8 +215,17 @@ export function Panels(props: Props) {
                     })
                   }
                 >
-                  <FileIcon name={d.name} />
+                  {d.library ? (
+                    <BookOpen className="noteKind" />
+                  ) : (
+                    <FileIcon name={d.name} />
+                  )}
                   <span>{d.name}</span>
+                  {d.issue && (
+                    <b className="conflict" title={d.issue}>
+                      !
+                    </b>
+                  )}
                   {d.dirty && <b>●</b>}
                 </button>
                 <button title="Cerrar pestaña" onClick={() => run("close", id)}>

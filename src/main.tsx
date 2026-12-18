@@ -14,6 +14,7 @@ import type {
   Command,
   Edit,
   Entry,
+  LibraryRequest,
 } from "../desktop-src/model";
 import {
   groups,
@@ -23,6 +24,7 @@ import {
 } from "../desktop-src/workspace";
 import { Panels, Handle } from "./panels";
 import { Tree } from "./tree";
+import { Library } from "./library";
 import { forget, language } from "./editor";
 import "./style.css";
 declare global {
@@ -98,7 +100,37 @@ function App() {
       requestAnimationFrame(focusEditor);
     }
   }
+  async function library(request: LibraryRequest) {
+    const root = document.getElementById("root")!;
+    if (root.inert) return false;
+    root.inert = true;
+    try {
+      const reply = await window.notes.library(request);
+      warn(reply.error ?? "");
+      if (reply.session) {
+        const next = reply.session;
+        set(next);
+        for (const doc of session.docs)
+          if (!next.docs.some((d) => d.id === doc.id))
+            requestAnimationFrame(() => forget(doc.id));
+      }
+      return !reply.error;
+    } finally {
+      root.inert = false;
+      requestAnimationFrame(focusEditor);
+    }
+  }
   useEffect(() => {
+    window.notes.fileState((update) =>
+      set((prev) => ({
+        ...prev,
+        docs: prev.docs.map((d) =>
+          d.id === update.id && d.revision === update.revision
+            ? { ...d, ...update }
+            : d,
+        ),
+      })),
+    );
     window.notes.status(report);
     void run("session");
   }, []);
@@ -124,7 +156,11 @@ function App() {
   function edit(id: string, changes: Edit[]) {
     set((prev) => ({
       ...prev,
-      docs: prev.docs.map((d) => (d.id === id ? { ...d, dirty: true } : d)),
+      docs: prev.docs.map((d) =>
+        d.id === id
+          ? { ...d, dirty: true, revision: (d.revision ?? 0) + 1 }
+          : d,
+      ),
     }));
     report("Protegiendo…");
     window.notes.run("edit", id, changes).then((r) => {
@@ -175,6 +211,7 @@ function App() {
       )}
       <main>
         <aside hidden={ws.hidden} style={{ width: ws.width }}>
+          <Library root={session.libraryRoot} run={library} />
           <h4>
             <span title={folder}>{folder || "Explorador"}</span>
             <button title="Abrir carpeta" onClick={() => run("folder")}>
@@ -224,10 +261,17 @@ function App() {
         />
       </main>
       <footer>
+        {doc && (
+          <span className={doc.library ? "noteKind" : ""}>
+            {doc.library ? "Biblioteca" : doc.path ? "Externo" : "Borrador"}{" "}
+            ·{" "}
+          </span>
+        )}
+        {doc?.issue && <span className="conflict">{doc.issue}</span>}
         {status ||
           (doc?.dirty
             ? "Borrador protegido · Cambios sin guardar"
-            : doc?.path
+            : doc?.path && !doc.issue
               ? "Guardado"
               : "")}
         <i />

@@ -351,3 +351,63 @@ footer {
 .drop.bottom {
   top: calc(50% + 17px);
 }
+.library {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 5px;
+}
+.library h4 {
+  margin: 0;
+}
+.library h4 button:first-child {
+  font-weight: 600;
+}
+.search,
+.noteRow,
+.noteActions,
+.library form div {
+  display: flex;
+  align-items: center;
+}
+.library input,
+.library select {
+  width: 100%;
+  min-width: 0;
+  background: var(--bg);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 5px;
+  font: inherit;
+}
+.library form {
+  margin: 5px 0;
+  background: var(--hover);
+  padding: 5px;
+  border-radius: 4px;
+}
+.noteRow button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.noteActions {
+  flex-wrap: wrap;
+  background: var(--hover);
+}
+.noteActions button {
+  font-size: 11px;
+}
+.noteKind {
+  color: var(--accent);
+}
+.conflict,
+.library small {
+  color: #bd4a25;
+  margin-right: 6px;
+}
+.dark .conflict,
+.dark .library small {
+  color: #ffb38f;
+}
+footer {
+  gap: 4px;
+}
