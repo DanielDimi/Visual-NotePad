@@ -50,6 +50,23 @@ export function Handle({
   return (
     <div
       role="separator"
+      tabIndex={0}
+      aria-label={vertical ? "Ajustar ancho" : "Ajustar altura"}
+      onKeyDown={(e) => {
+        const keys = vertical
+          ? ["ArrowLeft", "ArrowRight"]
+          : ["ArrowUp", "ArrowDown"];
+        const index = keys.indexOf(e.key);
+        if (index < 0) return;
+        e.preventDefault();
+        const bounds = e.currentTarget.parentElement!.getBoundingClientRect();
+        const handle = e.currentTarget.getBoundingClientRect();
+        const size = vertical ? bounds.width : bounds.height;
+        const pixels =
+          (vertical ? handle.left - bounds.left : handle.top - bounds.top) +
+          (index ? 16 : -16);
+        resize(Math.min(0.95, Math.max(0.05, pixels / size)), pixels);
+      }}
       aria-orientation={vertical ? "vertical" : "horizontal"}
       className={vertical ? "handle vertical" : "handle horizontal"}
       onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
@@ -187,6 +204,7 @@ export function Panels(props: Props) {
               >
                 <button
                   title={d.path ?? d.name}
+                  aria-pressed={id === panel.selected}
                   onClick={() =>
                     update({
                       ...ws,
@@ -211,7 +229,11 @@ export function Panels(props: Props) {
                   )}
                   {d.dirty && <b>●</b>}
                 </button>
-                <button title="Cerrar pestaña" onClick={() => run("close", id)}>
+                <button
+                  title="Cerrar pestaña"
+                  aria-label={"Cerrar " + d.name}
+                  onClick={() => run("close", id)}
+                >
                   <X />
                 </button>
               </div>

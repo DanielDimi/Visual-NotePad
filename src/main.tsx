@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Menu,
@@ -19,6 +19,7 @@ import type {
 import {
   groups,
   dock,
+  replace,
   type Zone,
   type Workspace,
 } from "../desktop-src/workspace";
@@ -42,6 +43,12 @@ const actions = [
 ] as const;
 function App() {
   const [session, set] = useState<Session>({ docs: [], active: "" });
+  // Keep the IPC revision current without rendering all tabs on every keystroke.
+  const revisions = useRef(new Map<string, number>());
+  function accept(next: Session) {
+    revisions.current = new Map(next.docs.map((d) => [d.id, d.revision ?? 0]));
+    set(next);
+  }
   const [tree, treeSet] = useState<Entry[]>([]);
   const [folder, setFolder] = useState("");
   const [error, warn] = useState("");
@@ -84,7 +91,7 @@ function App() {
       warn(reply.error ?? "");
       if (reply.session) {
         const next = reply.session;
-        set(next);
+        accept(next);
         if (drop && ws)
           update(dock(ws, next.active, drop[1], drop[2], drop[3]));
         if (cmd === "close" && id && !next.docs.some((d) => d.id === id))
@@ -109,7 +116,7 @@ function App() {
       warn(reply.error ?? "");
       if (reply.session) {
         const next = reply.session;
-        set(next);
+        accept(next);
         for (const doc of session.docs)
           if (!next.docs.some((d) => d.id === doc.id))
             requestAnimationFrame(() => forget(doc.id));
@@ -121,22 +128,58 @@ function App() {
     }
   }
   useEffect(() => {
-    window.notes.fileState((update) =>
+    window.notes.fileState((update) => {
+      if (revisions.current.get(update.id) !== (update.revision ?? 0)) return;
       set((prev) => ({
         ...prev,
         docs: prev.docs.map((d) =>
-          d.id === update.id && d.revision === update.revision
-            ? { ...d, ...update }
-            : d,
+          d.id === update.id ? { ...d, ...update } : d,
         ),
-      })),
-    );
+      }));
+    });
     window.notes.status(report);
     void run("session");
   }, []);
   useEffect(() => {
     function handle(e: KeyboardEvent) {
+      if (
+        !ws ||
+        e.altKey ||
+        e.isComposing ||
+        document.getElementById("root")?.inert
+      )
+        return;
+      const step = e.shiftKey ? -1 : 1;
+      if (e.key === "F6" || (e.ctrlKey && e.key === "Tab")) {
+        e.preventDefault();
+        const all = groups(ws.root);
+        const index = all.findIndex((g) => g.id === ws.focus);
+        const current = all[index];
+        if (e.key === "F6") {
+          update({
+            ...ws,
+            focus: all[(index + step + all.length) % all.length].id,
+          });
+        } else if (current.tabs.length) {
+          const tabs = current.tabs;
+          const selected =
+            tabs[
+              (tabs.indexOf(current.selected) + step + tabs.length) %
+                tabs.length
+            ];
+          update({
+            ...ws,
+            root: replace(ws.root, current.id, { ...current, selected }),
+          });
+        }
+        return;
+      }
       if (!e.ctrlKey) return;
+      if (e.shiftKey && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        update({ ...ws, hidden: !ws.hidden });
+        return;
+      }
       const cmd = (
         {
           n: "new",
@@ -145,7 +188,7 @@ function App() {
           w: "close",
         } as Record<string, Command>
       )[e.key.toLowerCase()];
-      if (cmd) {
+      if (cmd && !e.repeat) {
         e.preventDefault();
         void run(cmd);
       }
@@ -154,14 +197,17 @@ function App() {
     return () => window.removeEventListener("keydown", handle, true);
   });
   function edit(id: string, changes: Edit[]) {
-    set((prev) => ({
-      ...prev,
-      docs: prev.docs.map((d) =>
-        d.id === id
-          ? { ...d, dirty: true, revision: (d.revision ?? 0) + 1 }
-          : d,
-      ),
-    }));
+    revisions.current.set(id, (revisions.current.get(id) ?? 0) + 1);
+    set((prev) =>
+      prev.docs.find((d) => d.id === id)?.dirty
+        ? prev
+        : {
+            ...prev,
+            docs: prev.docs.map((d) =>
+              d.id === id ? { ...d, dirty: true } : d,
+            ),
+          },
+    );
     report("Protegiendo…");
     window.notes.run("edit", id, changes).then((r) => {
       if (r.error) warn(r.error);
@@ -172,7 +218,7 @@ function App() {
     <div className={ws.dark ? "app dark" : "app"}>
       <header>
         <strong>VNP</strong>
-        <button title="Menú" popoverTarget="menu">
+        <button title="Menú" aria-label="Menú" popoverTarget="menu">
           <Menu />
         </button>
         <div popover="auto" id="menu">
@@ -192,6 +238,8 @@ function App() {
         </div>
         <button
           title="Explorador"
+          aria-expanded={!ws.hidden}
+          aria-keyshortcuts="Control+Shift+E"
           onClick={() => update({ ...ws, hidden: !ws.hidden })}
         >
           <PanelLeft />
@@ -260,7 +308,7 @@ function App() {
           edit={edit}
         />
       </main>
-      <footer>
+      <footer role="status">
         {doc && (
           <span className={doc.library ? "noteKind" : ""}>
             {doc.library ? "Biblioteca" : doc.path ? "Externo" : "Borrador"}{" "}
