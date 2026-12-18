@@ -5,20 +5,64 @@ import { basename, dirname, join } from "node:path";
 import { createDoc, Doc, Session } from "./model";
 export class Store {
   db: DatabaseSync;
+  private texts = new Map<string, string>();
+  private metadata = "";
   constructor(path: string) {
     this.db = new DatabaseSync(path);
     this.db.exec(
-      "PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS session(id INTEGER PRIMARY KEY, data TEXT NOT NULL)",
+      "PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS session(id INTEGER PRIMARY KEY, data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS buffers(id TEXT PRIMARY KEY, content TEXT NOT NULL)",
     );
   }
   load(): Session {
     const row = this.db.prepare("SELECT data FROM session WHERE id=1").get();
-    return row ? JSON.parse(String(row.data)) : { docs: [], active: "" };
+    if (!row) return { docs: [], active: "" };
+    const data = JSON.parse(String(row.data));
+    if (data.version !== 2) return data;
+    this.metadata = String(row.data);
+    this.texts = new Map(
+      this.db
+        .prepare("SELECT id,content FROM buffers")
+        .all()
+        .map((row) => [String(row.id), String(row.content)]),
+    );
+    for (const doc of data.session.docs) {
+      if (!this.texts.has(doc.id))
+        throw Error("Falta un documento de la sesión.");
+      doc.text = this.texts.get(doc.id);
+    }
+    return data.session;
   }
   persist(session: Session) {
-    this.db
-      .prepare("INSERT OR REPLACE INTO session VALUES(1,?)")
-      .run(JSON.stringify(session));
+    const next = new Map<string, string>();
+    const docs = session.docs.map(({ text, ...meta }) => {
+      next.set(meta.id, text);
+      return meta;
+    });
+    const metadata = JSON.stringify({
+      version: 2,
+      session: { ...session, docs },
+    });
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      for (const [id, text] of next)
+        if (this.texts.get(id) !== text)
+          this.db
+            .prepare("INSERT OR REPLACE INTO buffers VALUES(?,?)")
+            .run(id, text);
+      for (const id of this.texts.keys())
+        if (!next.has(id))
+          this.db.prepare("DELETE FROM buffers WHERE id=?").run(id);
+      if (metadata !== this.metadata)
+        this.db
+          .prepare("INSERT OR REPLACE INTO session VALUES(1,?)")
+          .run(metadata);
+      this.db.exec("COMMIT");
+      this.texts = next;
+      this.metadata = metadata;
+    } catch (error) {
+      if (this.db.isTransaction) this.db.exec("ROLLBACK");
+      throw error;
+    }
   }
 }
 function hash(data: Buffer) {
