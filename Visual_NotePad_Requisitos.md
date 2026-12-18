@@ -92,7 +92,7 @@ El boceto y la segunda referencia sitúan la marca VNP y el menú a la izquierda
 - Mostrar iconos según extensión, controles de ventana, temas claro y oscuro y estado del documento activo.
 - Restaurar orden, selección por grupo, grupo activo, divisiones, tamaño y visibilidad del explorador y tema. Migrar las sesiones anteriores conservando los borradores archivados.
 - Verificar con el ejecutable de Windows los flujos de la Fase 1 y una sesión de tres grupos tras reiniciar. Comparar arranque y memoria en las mismas condiciones que la línea base.
-- Reservar la edición visual y la barra flotante contextual para la Fase 2, que requiere aprobación independiente.
+- La Fase 2 incorpora la edición visual y la barra flotante contextual.
 
 ### Fase 2 — Markdown
 
@@ -106,12 +106,19 @@ La verificación incluye cambio de modos con comparación de bytes, imágenes re
 - Probar que tablas, imágenes relativas, enlaces y bloques de código sobreviven a los cambios de modo.
 - No entregar como terminada la fase si la conversión visual elimina contenido.
 
+### Mejora de grupos previa a la Fase 3
+
+- Arrastrar una pestaña o un archivo del explorador a cualquiera de los cuatro bordes para dividir el grupo, con previsualización y selección por distancia relativa en esquinas. Soltar en el centro para abrir o mover.
+- Conservar la edición, los cambios pendientes y el modo de la pestaña que se mueve. Verificar el historial durante el movimiento y la distribución al reiniciar.
+
 ### Fase 3 — Biblioteca y recuperación
-- Biblioteca local de notas, organización y guardado automático.
+
+- Elegir y cambiar la carpeta local. Crear, mover, renombrar y eliminar con confirmación notas Markdown y carpetas. Buscar notas por nombre y contenido.
+- Autoguardar las notas de biblioteca. Identificar los archivos externos, con guardado explícito, y los borradores recuperables.
 - Borradores recuperables de documentos externos y sin nombre.
 - Restauración de sesión y gestión de conflictos.
 - Pruebas de cierre normal, terminación inesperada y errores de escritura.
-- Introducir persistencia básica de borradores desde Fase 1 si es necesaria para evitar pérdida de datos.
+- Migrar la sesión de las fases anteriores a almacenamiento incremental en SQLite y comprobar la reversión de transacciones fallidas.
 
 ### Fase 4 — Refinamiento y distribución
 - Atajos, búsqueda, accesibilidad, temas, optimización de memoria y tiempo de arranque.
@@ -131,12 +138,11 @@ La verificación incluye cambio de modos con comparación de bytes, imágenes re
 9. Abrir código y Markdown con etiquetas script sin ejecutar contenido arbitrario.
 10. Ejecutar pruebas automatizadas y comprobar el flujo de arranque, edición, guardado y recuperación.
 
-## 7. Decisiones por cerrar
+## 7. Decisiones y objetivos
 
-- Stack definitivo y librerías, tras evaluar compatibilidad y consumo.
-- Ubicación predeterminada de la biblioteca y opción para cambiarla.
-- Qué ocurre al cerrar una pestaña con cambios pendientes.
-- Diseño visual y políticas de gestión de conflictos.
+- Electron, React, TypeScript, Vite, CodeMirror 6, remark, Shiki y SQLite integrado.
+- El usuario elige la carpeta de biblioteca y puede cambiarla desde el lateral.
+- Al cerrar una pestaña modificada se puede guardar, conservar el borrador, descartar o cancelar. Los conflictos de disco detienen el autoguardado y permiten guardar una copia.
 - Objetivos medibles de consumo de RAM y tiempo de inicio, tras obtener una versión base.
 
 ## 8. Prompt inicial para Codex
