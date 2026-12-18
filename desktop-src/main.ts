@@ -1,14 +1,77 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu } from "electron";
 import { localImage } from "./images";
+import { libraryItems } from "./library";
+import { manage, checkNote, flushNotes } from "./notes";
+import type { Doc, LibraryRequest } from "./model";
 import { join, basename } from "node:path";
 import { pathToFileURL } from "node:url";
-import { readdir, realpath } from "node:fs/promises";
+import { readdir, realpath, stat } from "node:fs/promises";
 import { Store, fingerprint, readDoc, writeDoc } from "./storage";
 import { Command, Session, Reply, createDoc, Edit } from "./model";
 import { restore, validate, groups, Workspace } from "./workspace";
 let win: BrowserWindow, store: Store, state: Session;
 let timer: NodeJS.Timeout | undefined;
 let busy = false;
+let writing: Promise<void> | undefined;
+let autoTimer: NodeJS.Timeout | undefined;
+let closing = false;
+function notify(doc: Doc) {
+  if (!win.isDestroyed())
+    win.webContents.send("file-state", {
+      id: doc.id,
+      dirty: doc.dirty,
+      issue: doc.issue,
+      revision: doc.revision,
+    });
+}
+async function flush() {
+  persist();
+  await flushNotes(state, notify);
+  persist();
+}
+function autoSave() {
+  if (autoTimer) return;
+  autoTimer = setTimeout(() => {
+    autoTimer = undefined;
+    if (busy || writing) {
+      autoSave();
+      return;
+    }
+    writing = flush()
+      .catch(() => {
+        win.webContents.send("status", "No se pudo proteger el borrador");
+      })
+      .finally(() => {
+        writing = undefined;
+      });
+  }, 800);
+}
+const checked = new WeakMap<Doc, string>();
+async function detectChanges() {
+  for (const doc of state.docs) {
+    if (!doc.path || doc.closed || doc.issue || busy || writing || closing)
+      continue;
+    const { base, path } = doc;
+    const info = await stat(path).catch(() => null);
+    const signature =
+      info &&
+      [path, base, info.ino, info.size, info.mtimeMs, info.ctimeMs].join("|");
+    if (signature && checked.get(doc) === signature) continue;
+    const disk = await fingerprint(path).catch(() => null);
+    if (signature && disk === base) checked.set(doc, signature);
+    if (
+      !busy &&
+      !writing &&
+      doc.base === base &&
+      doc.path === path &&
+      disk !== base
+    ) {
+      doc.issue =
+        "El archivo ha cambiado en disco. Usa Guardar como para conservar ambas versiones.";
+      notify(doc);
+    }
+  }
+}
 const paths = new Map<string, string>();
 const page = join(__dirname, "../dist/index.html");
 function overlay(dark = false) {
@@ -79,7 +142,9 @@ async function command(
     }
     doc.text = result + doc.text.slice(offset);
     doc.dirty = true;
+    doc.revision = (doc.revision ?? 0) + 1;
     schedule();
+    if (doc.library) autoSave();
     return {};
   }
   if (cmd === "session") return { session: state };
@@ -138,13 +203,18 @@ async function command(
   }
   return { session: state };
 }
-async function openFile(path: string) {
+async function openFile(path: string, library = false) {
   let doc = state.docs.find(
     (d) => d.path?.toLowerCase() === path.toLowerCase(),
   );
   if (!doc) {
     doc = await readDoc(path);
     state.docs.push(doc);
+  }
+  if (library && !doc.library) {
+    if (doc.dirty)
+      throw Error("Guarda primero los cambios externos o conserva una copia.");
+    doc.library = true;
   }
   doc.closed = false;
   state.active = doc.id;
@@ -175,7 +245,11 @@ async function save(doc: Session["docs"][number], as: boolean) {
     if (path.toLowerCase() !== doc.path?.toLowerCase())
       base = await fingerprint(path);
   }
-  Object.assign(doc, await writeDoc(doc, path, base));
+  if (doc.library && path === doc.path) await checkNote(state, doc);
+  const saved = await writeDoc(doc, path, base);
+  if (doc.path !== path) saved.library = false;
+  Object.assign(doc, saved);
+  delete doc.issue;
   return true;
 }
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -191,6 +265,7 @@ else
         if (doc.path && !doc.dirty) {
           try {
             Object.assign(doc, await readDoc(doc.path), { id: doc.id });
+            delete doc.issue;
           } catch {
             doc.dirty = true;
           }
@@ -216,6 +291,37 @@ else
         win.focus();
       });
       win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      ipcMain.handle("library", async (event, request: LibraryRequest) => {
+        if (
+          event.senderFrame !== win.webContents.mainFrame ||
+          event.senderFrame?.url !== pathToFileURL(page).href
+        )
+          return { error: "Origen inválido" };
+        if (request.action === "list") {
+          try {
+            return {
+              items: state.libraryRoot
+                ? await libraryItems(state, request.search)
+                : [],
+            };
+          } catch (error) {
+            return { error: (error as Error).message };
+          }
+        }
+        if (busy) return { error: "Operación en curso" };
+        busy = true;
+        try {
+          await writing;
+          await manage(win, state, request, openFile);
+          syncLayout();
+          persist();
+          return { session: state };
+        } catch (error) {
+          return { error: (error as Error).message, session: state };
+        } finally {
+          busy = false;
+        }
+      });
       win.webContents.on("will-navigate", (e) => e.preventDefault());
       win.webContents.session.setPermissionRequestHandler((_, __, cb) =>
         cb(false),
@@ -279,6 +385,7 @@ else
         if (busy) return { error: "Operación en curso" };
         busy = true;
         try {
+          await writing;
           return await command(cmd, id, changes);
         } catch (e) {
           return { error: (e as Error).message };
@@ -291,10 +398,32 @@ else
           e.preventDefault();
           return;
         }
+        if (
+          !closing &&
+          (writing ||
+            state.docs.some(
+              (d) => d.library && d.dirty && !d.issue && !d.closed,
+            ))
+        ) {
+          e.preventDefault();
+          closing = true;
+          busy = true;
+          clearTimeout(autoTimer);
+          Promise.resolve(writing)
+            .then(flush)
+            .catch(() => {})
+            .finally(() => {
+              busy = false;
+              win.close();
+            });
+          return;
+        }
         try {
           persist();
         } catch {
           e.preventDefault();
+          closing = false;
+          autoTimer = undefined;
           dialog.showErrorBox(
             "Sesión pendiente",
             "Error de escritura. Guarda tus archivos antes de salir.",
@@ -302,6 +431,9 @@ else
         }
       });
       await win.loadFile(page);
+      if (state.docs.some((d) => d.library && d.dirty)) autoSave();
+      win.on("focus", () => void detectChanges());
+      setInterval(() => void detectChanges(), 15000).unref();
     })
     .catch((e) => {
       dialog.showErrorBox("Visual NotePad", String(e));

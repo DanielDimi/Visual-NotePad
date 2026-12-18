@@ -8,9 +8,30 @@ export type Doc = {
   eol: string;
   dirty: boolean;
   closed?: boolean;
+  library?: boolean;
+  issue?: string;
+  revision?: number;
 };
 import type { Workspace } from "./workspace";
-export type Session = { docs: Doc[]; active: string; workspace?: Workspace };
+export type Session = {
+  docs: Doc[];
+  active: string;
+  workspace?: Workspace;
+  libraryRoot?: string;
+};
+export type LibraryRequest = {
+  action: "pick" | "list" | "note" | "folder" | "move" | "delete" | "open";
+  path?: string;
+  destination?: string;
+  search?: string;
+};
+export type LibraryItem = { path: string; folder: boolean };
+export type FileState = {
+  id: string;
+  dirty: boolean;
+  issue?: string;
+  revision?: number;
+};
 export function createDoc(): Doc {
   return {
     id: crypto.randomUUID(),
@@ -36,6 +57,7 @@ export type Command =
   | "session"
   | "edit";
 export type Reply = {
+  items?: LibraryItem[];
   session?: Session;
   entries?: Entry[];
   error?: string;
@@ -43,6 +65,8 @@ export type Reply = {
 };
 export type Edit = { from: number; to: number; insert: string };
 export interface Bridge {
+  library: (request: LibraryRequest) => Promise<Reply>;
+  fileState: (fn: (state: FileState) => void) => void;
   copy: (text: string) => Promise<void>;
   image: (id: string, path: string) => Promise<string>;
   layout: (workspace: Workspace) => Promise<string>;
