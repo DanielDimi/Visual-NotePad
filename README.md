@@ -1,13 +1,20 @@
 # Visual NotePad
 
-Editor local para Windows x64 en Fase 3. Incluye biblioteca de notas Markdown, edición visual, grupos de editores y recuperación de borradores. Los perfiles nuevos arrancan en oscuro y recuerdan la elección de tema.
+Editor local para Windows x64, candidato **v1.0.0-rc.1**. Incluye biblioteca de notas Markdown, edición visual, grupos de editores y recuperación de borradores. Los perfiles nuevos arrancan en oscuro y recuerdan la elección de tema.
+
+## Instalar o actualizar en Windows x64
+
+- Cierra Visual NotePad. Ejecuta `Visual-NotePad-1.0.0-rc.1-x64-setup.exe` y sigue el asistente por usuario. Para actualizar, conserva la misma cuenta y ubicación. Abre Visual NotePad desde Inicio.
+- Para ejecutar sin instalar, extrae **todo** `Visual-NotePad-1.0.0-rc.1-x64-portable.zip` en una carpeta nueva y abre `Visual NotePad.exe`. Ambos formatos incluyen Electron y su entorno de ejecución. Funcionan sin conexión y sin instalar Node.js.
+- Ambos comparten el perfil de Windows en `%APPDATA%\Visual NotePad`. El ZIP transporta los binarios. La sesión, preferencias y borradores se quedan en el equipo. La biblioteca permanece en la carpeta elegida. Conserva una copia de ambas carpetas antes de probar una candidata, con la aplicación cerrada.
+- La candidata carece de firma digital y Windows puede advertir sobre el editor desconocido. Verifica la procedencia y el SHA-256 antes de ejecutar. La distribución y las actualizaciones son manuales.
 
 ## Espacio de trabajo
 
 Abre el menú junto a **VNP** para crear, abrir, guardar o cerrar documentos. El botón lateral pliega el explorador. Arrastra su borde para cambiar el ancho. La luna y el sol alternan los temas.
 
 1. Pulsa **+** en la fila de pestañas del grupo donde quieres crear un documento.
-2. Usa **Dividir a la derecha** o **Dividir abajo** para añadir otro editor. Puedes repetir la operación dentro de cualquier grupo y arrastrar cada separador.
+2. Los grupos se crean exclusivamente por arrastre. Ajusta cada separador con el puntero o las flechas del teclado. El último grupo permanece disponible aunque cierres todos los documentos.
 3. Arrastra una pestaña o un archivo del explorador al borde superior, inferior, izquierdo o derecho. El área sombreada anticipa la división. En las esquinas gana el borde más cercano en proporción al tamaño del editor. En caso de empate se usa izquierda o derecha. Suelta en el centro para abrir o mover dentro del grupo, o sobre una pestaña para insertar delante. Al mover la última pestaña se elimina el grupo vacío. **Unir grupo** traslada sus pestañas al primer grupo restante.
 4. Selecciona el editor que quieres guardar. La barra inferior refleja el documento activo. Al salir se conservan las divisiones, pestañas, selecciones, grupo activo, tema y ancho y visibilidad del explorador. Para volver a navegar por una carpeta, ábrela de nuevo.
 
@@ -37,7 +44,7 @@ React solo crea elementos previstos. HTML incrustado y construcciones sin soport
 
 Para ajustar delimitadores, referencias, tablas complejas, escapes o HTML usa Código. Algunos escapes se muestran literalmente al editar. El análisis visual se ejecuta en el hilo de la interfaz y puede ralentizar documentos muy grandes.
 
-## Instalación y uso
+## Desarrollo
 
 Se ha probado con Node.js 24.18 y npm 11.16. Desde PowerShell en la raíz del proyecto, ejecuta los comandos siguientes. La instalación y la primera descarga de Electron necesitan conexión.
 
@@ -46,13 +53,20 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Para generar la carpeta ejecutable, cierra la copia empaquetada y ejecuta `npm.cmd run package`. Abre `release\phase3\Visual NotePad-win32-x64\Visual NotePad.exe` junto a sus archivos auxiliares. La aplicación funciona sin conexión.
+Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia empaquetada y ejecuta `npm.cmd run package`. La salida queda en `release\1.0.0-rc.1\`. La primera compilación descarga herramientas. La publicación automática está deshabilitada.
+
+## Atajos
 
 | Acción | Teclas |
 | --- | --- |
 | Nuevo / abrir archivo / abrir carpeta | Ctrl+N / Ctrl+O / Ctrl+Mayús+O |
 | Guardar / guardar como | Ctrl+S / Ctrl+Mayús+S |
 | Cerrar pestaña / salir conservando la sesión | Ctrl+W / Alt+F4 |
+| Pestaña siguiente / anterior del grupo | Ctrl+Tab / Ctrl+Mayús+Tab |
+| Grupo siguiente / anterior | F6 / Mayús+F6 |
+| Mostrar u ocultar el explorador | Ctrl+Mayús+E |
+| Ajustar separador con foco | Flechas en su eje |
+| Deshacer / rehacer en Código | Ctrl+Z / Ctrl+Y |
 
 El punto verde identifica cambios pendientes. **Borrador protegido** confirma la persistencia local. La aplicación comprueba cambios en disco al recuperar el foco, cada 15 segundos y antes de escribir. Si se detecta un conflicto, se pausa el autoguardado de esa nota. Usa **Guardar como** con otro nombre para conservar ambas versiones. Al cerrar una pestaña modificada puedes guardar, conservar su borrador en el lateral, descartar o cancelar. Salir mantiene el orden y la pestaña activa.
 
@@ -63,7 +77,7 @@ El punto verde identifica cambios pendientes. **Borrador protegido** confirma la
 - SQLite integrado en Node guarda la sesión en `session.sqlite` dentro del perfil de Electron del usuario. El texto se almacena localmente sin cifrar. La primera edición programa una escritura a los 500 ms y salir solicita otra inmediata. Las sesiones antiguas migran al guardar. Una transacción actualiza los metadatos y solo los textos modificados. Una interrupción puede perder pulsaciones posteriores a la última confirmación.
 - Archivos UTF-8 de hasta 16 MiB. Se conserva el BOM y se utiliza el primer tipo de salto de línea detectado en todo el archivo. Los nuevos usan CRLF. Los archivos binarios con NUL y las secuencias UTF-8 inválidas se rechazan.
 - El guardado sincroniza un temporal vecino, compara SHA-256 y renombra. Queda una pequeña ventana de carrera entre comparación y reemplazo. La biblioteca requiere almacenamiento local.
-- TypeScript y los paquetes de tipos verifican los dos procesos. Vite compila la interfaz. Electron Packager genera la aplicación de prueba y Prettier uniforma el formato. Las dependencias se instalan para desarrollo porque la interfaz queda empaquetada y el proceso principal utiliza módulos integrados.
+- TypeScript y los paquetes de tipos verifican los dos procesos. Vite compila la interfaz. electron-builder sustituye a Electron Packager para crear el asistente NSIS y el ZIP desde la misma compilación. Prettier uniforma el formato. Las dependencias se instalan para desarrollo porque la interfaz queda empaquetada y el proceso principal utiliza módulos integrados.
 
 ## Verificación
 
@@ -73,6 +87,7 @@ npm.cmd run package
 node tests/desktop.cjs
 node tests/markdown.cjs
 node tests/library.cjs
+node tests/performance.cjs
 ```
 
 El ejecutor integrado de Node comprueba guardado, conflictos, codificación y persistencia. Playwright Core controla el ejecutable con un perfil temporal, sustituye los diálogos de selección, desactiva la red de la pestaña y termina el árbol de procesos de prueba para comprobar la recuperación. Cierra otras instancias antes de medir. Los tiempos incluyen la automatización hasta mostrar el editor, con caché del sistema sin controlar. Se suman los conjuntos de trabajo de los procesos de Electron, que pueden contar páginas compartidas varias veces. También se informa de memoria privada en MiB.
@@ -129,3 +144,34 @@ Medianas de tres perfiles temporales del ejecutable Windows x64, con un grupo en
 La mediana de arranque aumentó 53 ms y la memoria privada con dos documentos subió 7,4 MiB respecto a la Fase 2. La caché y la carga del equipo pueden influir. El recorrido adicional de Markdown con dos grupos registró 284,0 MiB de memoria privada en una ejecución.
 
 Se verificaron 11 pruebas unitarias, tres recorridos de escritorio, uno de Markdown y uno de biblioteca. La prueba de biblioteca usa archivos temporales reales y simula la papelera para comprobar la cancelación y la confirmación. También modifica el original desde fuera, termina el proceso y comprueba la recuperación del borrador y la conservación del original. Las pruebas de almacenamiento provocan un fallo de transacción SQLite y un destino desaparecido.
+
+## Fase 4 · v1.0.0-rc.1
+
+La restauración solapa la creación de ventana y la lectura de archivos limpios en lotes de tres. Al cambiar de pestaña se libera el analizador de sintaxis y se conserva el historial. Las revisiones de edición se comprueban fuera del estado de presentación para evitar redibujar todas las pestañas con cada pulsación. En Dividido, por encima de 50 000 caracteres se agrupan actualizaciones de vista previa durante 120 ms. El selector de lenguaje comprueba que la fuente siga vigente antes de cambiarla.
+
+Medianas de tres perfiles nuevos en Windows x64, con tiempos de 739, 764 y 762 ms hasta el primer editor. Se midió el ejecutable de `win-unpacked` con el mismo procedimiento de escritorio.
+
+| Métrica | Fase 1 | Fase 1.1 | Fase 2 | Fase 3 | RC 1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Primer editor (ms) | 1767 | 927 | 689 | 742 | 762 |
+| Privada inicial (MiB) | 182,6 | 178,2 | 177,9 | 184,8 | 186,3 |
+| Privada con borrador y PHP (MiB) | 224,4 | 221,9 | 226,4 | 233,8 | 233,7 |
+| Conjunto de trabajo inicial (MiB) | 350,4 | 349,1 | 349,6 | 356,0 | 357,6 |
+| Conjunto de trabajo con dos pestañas (MiB) | 364,7 | 365,8 | 371,5 | 377,2 | 377,7 |
+
+Respecto a Fase 3 el inicio tardó 20 ms más y la memoria inicial subió 1,5 MiB. La muestra pequeña y las variaciones de caché impiden concluir una mejora global. El recorrido Markdown con Shiki registró 285,4 MiB privados frente a 284,0 MiB en Fase 3.
+
+Pasaron 12 pruebas unitarias y los recorridos de escritorio, Markdown, biblioteca y carga. La prueba de carga abrió un texto de 2 MiB en 144 ms. Con diez pestañas y tres grupos midió 35 ms desde la inserción hasta ver el cambio y 264,3 MiB privados. Son observaciones de una ejecución con automatización, sin extrapolar a Markdown complejo o al límite de 16 MiB. Tras reiniciar se comprobó el contenido completo del archivo editado y la restauración de los grupos. Para repetir la transición de perfil, pasa como argumento a `node tests/performance.cjs` la ruta del ejecutable de Fase 3. Se comprobaron el nombre de aplicación, el tema claro elegido, el borrador, la ruta de biblioteca y una nota en un perfil temporal.
+
+### Verificación de distribución
+
+El SHA-256 de `resources/app.asar` coincidió en los dos paquetes y el ejecutable probado. El verificador 7-Zip detectó datos después del archivo 7z incrustado en el contenedor NSIS y validó su contenido. Queda por probar el asistente completo en un Windows limpio. Las pruebas de accesibilidad cubren navegación, atajos y separadores con teclado. Falta una evaluación con lector de pantalla.
+
+Huellas de esta compilación local, verificables con `Get-FileHash` en PowerShell. Al recompilar pueden cambiar.
+
+| Archivo | SHA-256 |
+| --- | --- |
+| Visual-NotePad-1.0.0-rc.1-x64-setup.exe | `C172B96FC87B673A704B130329F1AE67564D3B795C1E2473AF9CA18C2CAE1B25` |
+| Visual-NotePad-1.0.0-rc.1-x64-portable.zip | `A4F930C20AD67D191E221A041BE50544C9B31FB699D0F184D51E5CE5FA4FC7E6` |
+
+El 18 de diciembre de 2026, `npm audit` informó de 12 avisos moderados y uno alto en `tar` dentro de la cadena de herramientas. `npm audit --omit=dev` informó de cero avisos. Todos los paquetes npm están clasificados como desarrollo, incluidos los que Vite incorpora al código final, así que este último resultado por sí solo no acredita la seguridad del ejecutable. Revisar las actualizaciones de herramientas antes de la versión estable.

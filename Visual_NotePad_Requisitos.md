@@ -1,6 +1,6 @@
 # Visual NotePad — especificación de producto y plan de desarrollo
 
-Versión 0.1 · 17 de diciembre de 2026
+Versión 1.0.0-rc.1 · 18 de diciembre de 2026
 
 ## 1. Objetivo
 
@@ -87,7 +87,7 @@ Stack candidato: Electron + React + TypeScript + Vite. Permite reutilizar conoci
 
 El boceto y la segunda referencia sitúan la marca VNP y el menú a la izquierda de la barra de ventana, el árbol de archivos en el lateral y una fila de pestañas con botón de creación en cada grupo.
 
-- Permitir dividir a la derecha y debajo, combinar las dos direcciones y ajustar cada proporción arrastrando el separador.
+- Combinar divisiones horizontales y verticales por arrastre y ajustar cada proporción con el separador.
 - Editar documentos diferentes en paralelo, mover pestañas entre grupos y unir grupos conservando sus documentos.
 - Mostrar iconos según extensión, controles de ventana, temas claro y oscuro y estado del documento activo.
 - Restaurar orden, selección por grupo, grupo activo, divisiones, tamaño y visibilidad del explorador y tema. Migrar las sesiones anteriores conservando los borradores archivados.
@@ -120,10 +120,16 @@ La verificación incluye cambio de modos con comparación de bytes, imágenes re
 - Pruebas de cierre normal, terminación inesperada y errores de escritura.
 - Migrar la sesión de las fases anteriores a almacenamiento incremental en SQLite y comprobar la reversión de transacciones fallidas.
 
-### Fase 4 — Refinamiento y distribución
-- Atajos, búsqueda, accesibilidad, temas, optimización de memoria y tiempo de arranque.
-- Empaquetar para Windows, documentar instalación y uso.
-- Evaluar otras plataformas después de validar la versión inicial.
+### Ajuste de grupos previo a la Fase 4
+
+- Crear grupos exclusivamente por arrastre a los bordes. Conservar la previsualización, la unión y el modo Dividido de Markdown. Retirar grupos vacíos salvo el último, también al restaurar.
+
+### Fase 4 — Refinamiento y distribución de la candidata
+
+- Revisar atajos, foco, accesibilidad y temas. Medir arranque y memoria, con pruebas adicionales de documentos grandes, varias pestañas y grupos.
+- Verificar recuperación, cambio de versión, conflictos de escritura y uso sin conexión. Mantener el formato de sesión y la carpeta de perfil.
+- Generar instalador NSIS por usuario y ZIP para Windows x64 con Electron incluido. Documentar uso, verificación y limitaciones en README.md.
+- Reservar la publicación definitiva para aprobación expresa. Validar firma e instalación en un equipo limpio antes de distribuir.
 
 ## 6. Criterios de aceptación mínimos
 
