@@ -56,6 +56,36 @@ async function run() {
     await click("Help", "Keyboard Shortcuts");
     await item("Next / previous group").waitFor();
     await key("Escape");
+    // Keep the Help test offline and avoid opening the user's browser.
+    await app.evaluate(({ shell, dialog }) => {
+      shell.openExternal = async (url) => {
+        globalThis.testUrl = url;
+      };
+      dialog.showMessageBox = async (_window, options) => {
+        globalThis.testAbout = options.message;
+        return { response: 0 };
+      };
+    });
+    await click("Help", "GitHub Repository");
+    await click("Help", "About Visual NotePad");
+    assert.deepEqual(
+      await app.evaluate(() => [globalThis.testUrl, globalThis.testAbout]),
+      [
+        "https://github.com/DanielDimi/Visual-NotePad",
+        "Visual NotePad " + require("../package.json").version,
+      ],
+    );
+    const zoom = () =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].webContents.getZoomFactor(),
+      );
+    const width = await p.evaluate(() => window.innerWidth);
+    await click("View", "Zoom In");
+    await p.waitForFunction((initial) => window.innerWidth < initial, width);
+    assert.ok((await zoom()) > 1);
+    await key("Control+0");
+    await p.waitForFunction((initial) => window.innerWidth === initial, width);
+    assert.equal(await zoom(), 1);
     await click("View", "Theme");
     await item("Light").click();
     await p.getByTitle("Tema oscuro").waitFor();
