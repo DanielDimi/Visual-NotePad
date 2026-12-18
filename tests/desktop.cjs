@@ -139,8 +139,8 @@ async function run() {
     await page.keyboard.press("Control+Shift+o");
     await page.locator("aside").getByText("sample.php").click();
     await page.getByText(/saved extra/).waitFor();
-    await page.getByTitle("Menú").click();
-    await page.locator("#menu").getByText("Abrir archivo").waitFor();
+    await page.getByRole("menuitem", { name: "File", exact: true }).click();
+    await page.locator("#menu").getByText("Open File…").waitFor();
     await page.keyboard.press("Escape");
     const section = page.locator("section").first();
     await page

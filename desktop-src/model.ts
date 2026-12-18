@@ -18,6 +18,7 @@ export type Session = {
   active: string;
   workspace?: Workspace;
   libraryRoot?: string;
+  recent?: string[];
 };
 export type LibraryRequest = {
   action: "pick" | "list" | "note" | "folder" | "move" | "delete" | "open";
@@ -44,6 +45,16 @@ export function createDoc(): Doc {
 }
 export type Entry = { name: string; id: string; folder: boolean };
 export type Command =
+  | "recent"
+  | "saveAll"
+  | "exit"
+  | "github"
+  | "zoomIn"
+  | "zoomOut"
+  | "resetZoom"
+  | "fullscreen"
+  | "paste"
+  | "about"
   | "open"
   | "folder"
   | "list"

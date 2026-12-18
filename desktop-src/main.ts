@@ -1,4 +1,12 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu } from "electron";
+import {
+  shell,
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  Menu,
+} from "electron";
 import { localImage } from "./images";
 import { libraryItems } from "./library";
 import { manage, checkNote, flushNotes } from "./notes";
@@ -150,8 +158,58 @@ async function command(
     if (doc.library) autoSave();
     return {};
   }
+  if (cmd === "exit") {
+    setImmediate(() => win.close());
+    return {};
+  }
+  if (cmd === "github") {
+    await shell.openExternal("https://github.com/DanielDimi/Visual-NotePad");
+    return {};
+  }
+  if (cmd === "about") {
+    await dialog.showMessageBox(win, {
+      message: "Visual NotePad " + app.getVersion(),
+      detail:
+        "Editor local de texto y Markdown · DanielDimi\nElectron " +
+        process.versions.electron,
+    });
+    return {};
+  }
+  if (cmd === "paste") {
+    win.webContents.paste();
+    return {};
+  }
+  if (cmd === "fullscreen") {
+    win.setFullScreen(!win.isFullScreen());
+    return {};
+  }
+  if (cmd === "zoomIn" || cmd === "zoomOut" || cmd === "resetZoom") {
+    const current = win.webContents.getZoomFactor();
+    win.webContents.setZoomFactor(
+      cmd === "resetZoom"
+        ? 1
+        : Math.max(
+            0.7,
+            Math.min(1.6, current + (cmd === "zoomIn" ? 0.1 : -0.1)),
+          ),
+    );
+    return {};
+  }
   if (cmd === "session") return { session: state };
-  if (cmd === "folder" || cmd === "open") {
+  if (cmd === "recent") {
+    const path = state.recent?.find((item) => item === id);
+    if (!path || (await realpath(path)) !== path)
+      throw Error("Archivo reciente no disponible.");
+    await openFile(path);
+  } else if (cmd === "saveAll") {
+    try {
+      for (const item of state.docs)
+        if (!item.closed && item.dirty && !(await save(item, false))) break;
+    } catch (error) {
+      persist();
+      return { session: state, error: (error as Error).message };
+    }
+  } else if (cmd === "folder" || cmd === "open") {
     const result = await dialog.showOpenDialog(win, {
       properties: [cmd === "folder" ? "openDirectory" : "openFile"],
     });
@@ -209,6 +267,14 @@ async function command(
   }
   return { session: state };
 }
+function remember(path: string) {
+  state.recent = [
+    path,
+    ...(state.recent ?? []).filter(
+      (p) => p.toLowerCase() !== path.toLowerCase(),
+    ),
+  ].slice(0, 5);
+}
 async function openFile(path: string, library = false) {
   let doc = state.docs.find(
     (d) => d.path?.toLowerCase() === path.toLowerCase(),
@@ -222,6 +288,7 @@ async function openFile(path: string, library = false) {
       throw Error("Guarda primero los cambios externos o conserva una copia.");
     doc.library = true;
   }
+  if (!doc.library) remember(path);
   doc.closed = false;
   state.active = doc.id;
 }
@@ -255,6 +322,7 @@ async function save(doc: Session["docs"][number], as: boolean) {
   const saved = await writeDoc(doc, path, base);
   if (doc.path !== path) saved.library = false;
   Object.assign(doc, saved);
+  if (!doc.library) remember(path);
   delete doc.issue;
   return true;
 }

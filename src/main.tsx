@@ -1,13 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  Menu,
-  PanelLeft,
-  FolderOpen,
-  ArchiveRestore,
-  Sun,
-  Moon,
-} from "lucide-react";
+import { PanelLeft, FolderOpen, ArchiveRestore, Sun, Moon } from "lucide-react";
 import type {
   Bridge,
   Session,
@@ -33,14 +26,7 @@ declare global {
     notes: Bridge;
   }
 }
-const actions = [
-  ["new", "Nuevo documento", "Ctrl N"],
-  ["open", "Abrir archivo", "Ctrl O"],
-  ["folder", "Abrir carpeta", "Ctrl Mayús O"],
-  ["save", "Guardar", "Ctrl S"],
-  ["saveAs", "Guardar como", "Ctrl Mayús S"],
-  ["close", "Cerrar pestaña", "Ctrl W"],
-] as const;
+import { Menus } from "./menus";
 function App() {
   const [session, set] = useState<Session>({ docs: [], active: "" });
   // Keep the IPC revision current without rendering all tabs on every keystroke.
@@ -85,6 +71,15 @@ function App() {
   ) {
     const root = document.getElementById("root")!;
     if (root.inert) return;
+    const visual = document.querySelector<HTMLElement>(
+      "section.active .prose:focus",
+    );
+    const savedRange =
+      visual &&
+      getSelection()?.rangeCount &&
+      ["save", "saveAs", "saveAll"].includes(cmd)
+        ? getSelection()!.getRangeAt(0).cloneRange()
+        : null;
     root.inert = true;
     try {
       const reply = await window.notes.run(cmd, id);
@@ -104,7 +99,17 @@ function App() {
       }
     } finally {
       root.inert = false;
-      requestAnimationFrame(focusEditor);
+      requestAnimationFrame(() => {
+        if (
+          savedRange &&
+          visual?.isConnected &&
+          visual.contains(savedRange.startContainer)
+        ) {
+          visual.focus({ preventScroll: true });
+          getSelection()?.removeAllRanges();
+          getSelection()?.addRange(savedRange);
+        } else focusEditor();
+      });
     }
   }
   async function library(request: LibraryRequest) {
@@ -218,24 +223,7 @@ function App() {
     <div className={ws.dark ? "app dark" : "app"}>
       <header>
         <strong>VNP</strong>
-        <button title="Menú" aria-label="Menú" popoverTarget="menu">
-          <Menu />
-        </button>
-        <div popover="auto" id="menu">
-          {actions.map(([cmd, label, keys]) => (
-            <button
-              key={cmd}
-              disabled={!doc && ["save", "saveAs", "close"].includes(cmd)}
-              onClick={() => {
-                document.getElementById("menu")?.hidePopover();
-                void run(cmd);
-              }}
-            >
-              {label}
-              <kbd>{keys}</kbd>
-            </button>
-          ))}
-        </div>
+        <Menus session={session} update={update} run={run} />
         <button
           title="Explorador"
           aria-expanded={!ws.hidden}
@@ -280,6 +268,7 @@ function App() {
               {drafts.map((d) => (
                 <button
                   key={d.id}
+                  className="draft"
                   title={d.path}
                   onClick={() => run("restore", d.id)}
                 >
