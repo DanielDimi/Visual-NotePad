@@ -77,7 +77,7 @@ export function Block({
     };
   }, [code, lang]);
   function choose(value: string) {
-    if (!fence) return;
+    if (!fence || view.state.doc.toString() !== source) return;
     const from = start + fence[0].length;
     const to =
       from + (raw.slice(fence[0].length).match(/^\S+/)?.[0].length ?? 0);

@@ -73,6 +73,7 @@ async function detectChanges() {
   }
 }
 const paths = new Map<string, string>();
+const pathIds = new Map<string, string>();
 const page = join(__dirname, "../dist/index.html");
 function overlay(dark = false) {
   return {
@@ -107,8 +108,10 @@ async function list(root: string) {
   );
   return entries
     .map((e) => {
-      const id = crypto.randomUUID();
-      paths.set(id, join(root, e.name));
+      const path = join(root, e.name);
+      const id = pathIds.get(path) ?? crypto.randomUUID();
+      paths.set(id, path);
+      pathIds.set(path, id);
       return { name: e.name, id, folder: e.isDirectory() };
     })
     .sort(
@@ -154,7 +157,10 @@ async function command(
     });
     if (result.canceled) return {};
     const path = await realpath(result.filePaths[0]);
-    if (cmd === "folder") paths.clear();
+    if (cmd === "folder") {
+      paths.clear();
+      pathIds.clear();
+    }
     if (cmd === "folder")
       return { entries: await list(path), folder: basename(path) || path };
     await openFile(path);
@@ -261,7 +267,8 @@ else
       store = new Store(join(app.getPath("userData"), "session.sqlite"));
       state = store.load();
       syncLayout();
-      for (const doc of state.docs) {
+      // Start disk reads while Electron initializes the window. Bound peak buffers.
+      async function reload(doc: Doc) {
         if (doc.path && !doc.dirty) {
           try {
             Object.assign(doc, await readDoc(doc.path), { id: doc.id });
@@ -271,6 +278,11 @@ else
           }
         }
       }
+      const ready = (async () => {
+        for (let i = 0; i < state.docs.length; i += 3)
+          await Promise.all(state.docs.slice(i, i + 3).map(reload));
+      })();
+      busy = true;
       win = new BrowserWindow({
         width: 1140,
         height: 740,
@@ -430,6 +442,8 @@ else
           );
         }
       });
+      await ready;
+      busy = false;
       await win.loadFile(page);
       if (state.docs.some((d) => d.library && d.dirty)) autoSave();
       win.on("focus", () => void detectChanges());

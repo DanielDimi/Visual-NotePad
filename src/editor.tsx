@@ -1,6 +1,7 @@
 import {
   Component,
   lazy,
+  memo,
   Suspense,
   useLayoutEffect,
   useRef,
@@ -26,7 +27,7 @@ class MarkdownBoundary extends Component<{ children: ReactNode }> {
     );
   }
 }
-const Markdown = lazy(() => import("./markdown"));
+const Markdown = memo(lazy(() => import("./markdown")));
 const loaders = {
   php: () => import("@codemirror/lang-php").then((m) => m.php()),
   js: () => import("@codemirror/lang-javascript").then((m) => m.javascript()),
@@ -62,7 +63,7 @@ export function Editor({
   const markdown = language(doc.name) === "md" || !doc.path;
   const current = markdown ? mode : "code";
   const [instance, attach] = useState<EditorView>();
-  const [source, refresh] = useState(doc.text);
+  const [source, refresh] = useState("");
   const ref = useRef<HTMLDivElement>(null);
   const projecting = useRef(false);
   useLayoutEffect(() => {
@@ -73,6 +74,7 @@ export function Editor({
         extensions: [basicSetup, syntax.of([])],
       });
     cache.delete(doc.id);
+    let previewTimer: number | undefined;
     const view = new EditorView({
       state,
       parent: ref.current!,
@@ -86,14 +88,23 @@ export function Editor({
           );
           change(edits);
         }
-        if (projecting.current && transactions.some((t) => t.docChanged))
-          refresh(view.state.doc.toString());
+        if (projecting.current && transactions.some((t) => t.docChanged)) {
+          if (
+            !view.dom.parentElement?.hidden &&
+            view.state.doc.length > 50000
+          ) {
+            previewTimer ??= window.setTimeout(() => {
+              previewTimer = undefined;
+              if (projecting.current) refresh(view.state.doc.toString());
+            }, 120);
+          } else refresh(view.state.doc.toString());
+        }
       },
     });
     attach(view);
+    view.contentDOM.setAttribute("aria-label", doc.name);
     const key = language(doc.name);
     let disposed = false;
-    view.dispatch({ effects: syntax.reconfigure([]) });
     if (key)
       loaders[key]().then((lang) => {
         if (!disposed) view.dispatch({ effects: syntax.reconfigure(lang) });
@@ -101,13 +112,22 @@ export function Editor({
 
     return () => {
       disposed = true;
-      cache.set(doc.id, view.state);
+      clearTimeout(previewTimer);
+      // Retain undo history, release the parser while this tab is inactive.
+      cache.set(
+        doc.id,
+        key
+          ? view.state.update({ effects: syntax.reconfigure([]) }).state
+          : view.state,
+      );
       view.destroy();
     };
   }, [doc.id, doc.name]);
   useLayoutEffect(() => {
     projecting.current = current !== "code";
-    if (instance && projecting.current) refresh(instance.state.doc.toString());
+    refresh(
+      instance && projecting.current ? instance.state.doc.toString() : "",
+    );
     instance?.requestMeasure();
   }, [instance, current]);
   return (
