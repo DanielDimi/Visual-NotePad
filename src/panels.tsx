@@ -9,8 +9,6 @@ import {
   Hash,
   Plus,
   X,
-  Columns2,
-  Rows2,
   PanelTopClose,
   BookOpen,
 } from "lucide-react";
@@ -21,7 +19,6 @@ import {
   groups,
   replace,
   remove,
-  group,
   dock,
   zone,
   type Zone,
@@ -125,20 +122,6 @@ export function Panels(props: Props) {
   function focus() {
     if (!active) update({ ...ws, focus: panel.id });
   }
-  function split(axis: "row" | "column") {
-    const next = group();
-    update({
-      ...ws,
-      focus: next.id,
-      root: replace(ws.root, panel.id, {
-        id: crypto.randomUUID(),
-        axis,
-        ratio: 0.5,
-        a: panel,
-        b: next,
-      }),
-    });
-  }
   function destination(e: React.DragEvent<HTMLElement>): Zone {
     const editor = e.currentTarget;
     const tabs = editor.querySelector("nav")!.getBoundingClientRect();
@@ -239,12 +222,6 @@ export function Panels(props: Props) {
           <Plus />
         </button>
         <i />
-        <button title="Dividir a la derecha" onClick={() => split("row")}>
-          <Columns2 />
-        </button>
-        <button title="Dividir abajo" onClick={() => split("column")}>
-          <Rows2 />
-        </button>
         {ws.root !== panel && (
           <button
             title="Unir grupo"

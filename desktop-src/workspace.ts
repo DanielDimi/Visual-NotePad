@@ -110,6 +110,10 @@ export function restore(session: Session, candidate?: Workspace): Workspace {
   const active = all.find((g) => g.id === ws.focus) ?? all[0];
   active.tabs.push(...remaining);
   active.selected ||= active.tabs[0] ?? "";
+  const occupied = all.filter((g) => g.tabs.length);
+  if (!occupied.length) ws.root = active;
+  else for (const g of all) if (!g.tabs.length) ws.root = remove(ws.root, g.id);
+  ws.focus = active.tabs.length ? active.id : (occupied[0] ?? active).id;
   if (session.active) {
     const owner = all.find((g) => g.tabs.includes(session.active));
     if (owner) {

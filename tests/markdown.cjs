@@ -125,8 +125,15 @@ async function run() {
     await page.keyboard.press("End");
     await page.keyboard.insertText(" final");
     await preview.getByText("Prueba nueva final").waitFor();
-    await page.getByTitle("Dividir a la derecha").click();
     await page.locator(".active").getByTitle("Nuevo documento").click();
+    const section = page.locator("section").first();
+    await page
+      .locator("nav")
+      .getByText("Sin título")
+      .dragTo(section, {
+        targetPosition: { x: (await section.boundingBox()).width - 10, y: 180 },
+      });
+    await page.locator("section").nth(1).waitFor();
     await mode("Visual");
     await page.locator(".active .prose p").click();
     await page.keyboard.type("Hola");

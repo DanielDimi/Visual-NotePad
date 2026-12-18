@@ -54,3 +54,12 @@ test("dock at edges, break corner ties horizontally and collapse empty groups", 
     ]);
   }
 });
+test("closing the last tab collapses its group and keeps a final editor", () => {
+  const ws = restore(session);
+  const pair = require("../desktop/workspace").dock(ws, "b", ws.focus, "right");
+
+  restore({ docs: [session.docs[0]], active: "" }, pair);
+  assert.equal(pair.focus, pair.root.id);
+  assert.deepEqual(pair.root.tabs, ["a"]);
+  assert.deepEqual(restore({ docs: [], active: "" }, pair).root.tabs, []);
+});

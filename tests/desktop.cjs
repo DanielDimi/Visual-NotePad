@@ -139,11 +139,13 @@ async function run() {
     await page.locator("nav").getByText("sample.php").dragTo(section);
     await page.locator("section").nth(1).waitFor({ state: "detached" });
     assert.equal(await page.locator("[data-tab]").count(), 2);
-    await page.getByTitle("Dividir a la derecha").click();
+    assert.equal(await page.getByTitle(/^Dividir/).count(), 0);
     await page
       .locator("nav")
       .getByText("copy.txt")
-      .dragTo(page.locator("section").nth(1).locator("nav"));
+      .dragTo(section, {
+        targetPosition: { x: (await section.boundingBox()).width - 10, y: 180 },
+      });
     await page.locator("section").nth(1).locator(".cm-content").waitFor();
     await page.locator("section").first().locator(".cm-content").click();
     await page.keyboard.press("Control+End");
