@@ -1,17 +1,24 @@
 # Visual NotePad
 
-Editor local para Windows x64, candidato **v1.0.0-rc.1**. Incluye biblioteca de notas Markdown, edición visual, grupos de editores y recuperación de borradores. Los perfiles nuevos arrancan en oscuro y recuerdan la elección de tema.
+Editor local para Windows x64, candidato **v1.0.0-rc.2**. Incluye biblioteca de notas Markdown, edición visual, grupos de editores y recuperación de borradores. Los perfiles nuevos arrancan en oscuro y recuerdan la elección de tema.
 
 ## Instalar o actualizar en Windows x64
 
-- Cierra Visual NotePad. Ejecuta `Visual-NotePad-1.0.0-rc.1-x64-setup.exe` y sigue el asistente por usuario. Para actualizar, conserva la misma cuenta y ubicación. Abre Visual NotePad desde Inicio.
-- Para ejecutar sin instalar, extrae **todo** `Visual-NotePad-1.0.0-rc.1-x64-portable.zip` en una carpeta nueva y abre `Visual NotePad.exe`. Ambos formatos incluyen Electron y su entorno de ejecución. Funcionan sin conexión y sin instalar Node.js.
+- Cierra Visual NotePad. Ejecuta `Visual-NotePad-1.0.0-rc.2-x64-setup.exe` y sigue el asistente por usuario. Para actualizar, conserva la misma cuenta y ubicación. Abre Visual NotePad desde Inicio.
+- Para ejecutar sin instalar, extrae **todo** `Visual-NotePad-1.0.0-rc.2-x64-portable.zip` en una carpeta nueva y abre `Visual NotePad.exe`. Ambos formatos incluyen Electron y su entorno de ejecución. Funcionan sin conexión y sin instalar Node.js.
 - Ambos comparten el perfil de Windows en `%APPDATA%\Visual NotePad`. El ZIP transporta los binarios. La sesión, preferencias y borradores se quedan en el equipo. La biblioteca permanece en la carpeta elegida. Conserva una copia de ambas carpetas antes de probar una candidata, con la aplicación cerrada.
 - La candidata carece de firma digital y Windows puede advertir sobre el editor desconocido. Verifica la procedencia y el SHA-256 antes de ejecutar. La distribución y las actualizaciones son manuales.
 
 ## Espacio de trabajo
 
-Abre el menú junto a **VNP** para crear, abrir, guardar o cerrar documentos. El botón lateral pliega el explorador. Arrastra su borde para cambiar el ancho. La luna y el sol alternan los temas.
+La barra junto a **VNP** se maneja con el ratón o con F10, flechas, Intro y Escape.
+
+- **File** crea y abre archivos o carpetas. **Open Recent** recuerda hasta cinco rutas externas en el perfil local. **Save All** guarda las pestañas abiertas modificadas en orden y solicita un destino para cada borrador nuevo. Si cancelas o hay un conflicto se detiene. Los archivos ya escritos se conservan.
+- **Edit** incluye historial, portapapeles, selección, búsqueda y reemplazo. **Find** y **Replace** usan el panel de CodeMirror. Al buscar desde Visual se abre Dividido para mostrar la fuente. **Find in Library** busca en la biblioteca seleccionada.
+- **View** permite ir al explorador, biblioteca y borradores recuperados, cambiar el modo Markdown del grupo activo, tema, zoom y pantalla completa.
+- **Help** muestra los atajos y la versión. El enlace a GitHub abre el navegador y requiere conexión. El editor funciona sin red.
+
+El botón lateral pliega el explorador. Arrastra su borde para cambiar el ancho. La luna y el sol alternan los temas.
 
 1. Pulsa **+** en la fila de pestañas del grupo donde quieres crear un documento.
 2. Los grupos se crean exclusivamente por arrastre. Ajusta cada separador con el puntero o las flechas del teclado. El último grupo permanece disponible aunque cierres todos los documentos.
@@ -31,8 +38,10 @@ La barra inferior indica el origen del documento. Las notas abiertas o creadas d
 Abre un archivo `.md` o crea un documento sin nombre. Cada grupo recuerda su propio modo.
 
 - **Código** permite editar la fuente con CodeMirror 6.
-- **Visual** permite escribir sobre el texto formateado. Selecciona texto y pulsa el botón derecho para aplicar negrita, cursiva, tachado, enlace, dos niveles de encabezado, listas o código en línea. Ctrl+Z deshace la edición. Las tareas se pueden marcar en esta vista.
-- **Dividido** muestra la fuente y el resultado en paralelo. El desplazamiento se sincroniza proporcionalmente en ambos sentidos.
+- **Visual** permite escribir sobre el documento formateado y marcar tareas.
+- **Dividido** permite editar la fuente y el documento formateado en paralelo. Ambas superficies comparten el historial de CodeMirror y sincronizan el desplazamiento proporcionalmente.
+
+Haz clic derecho en Visual o en cualquiera de los dos paneles de Dividido. **Edit → Format Markdown** abre la misma barra. Con texto seleccionado puedes aplicar negrita, cursiva, tachado, enlace o código en línea. Sin selección puedes activar formatos para la próxima escritura. El botón **H** ofrece texto normal y seis niveles de encabezados. Encabezados y listas actúan sobre la línea actual o las líneas seleccionadas. Los botones resaltan el formato detectado. Usa Código para ajustes de delimitadores anidados o construcciones protegidas.
 
 Los bloques delimitados admiten selección de lenguaje y copia de su contenido. Shiki carga los temas y las gramáticas locales al necesitarlos. Los lenguajes desconocidos y los bloques de más de 50 000 caracteres se muestran como texto plano.
 
@@ -53,7 +62,7 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia empaquetada y ejecuta `npm.cmd run package`. La salida queda en `release\1.0.0-rc.1\`. La primera compilación descarga herramientas. La publicación automática está deshabilitada.
+Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia empaquetada y ejecuta `npm.cmd run package`. La salida queda en `release\1.0.0-rc.2\`. La primera compilación descarga herramientas. La publicación automática está deshabilitada.
 
 ## Atajos
 
@@ -66,7 +75,11 @@ Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia e
 | Grupo siguiente / anterior | F6 / Mayús+F6 |
 | Mostrar u ocultar el explorador | Ctrl+Mayús+E |
 | Ajustar separador con foco | Flechas en su eje |
-| Deshacer / rehacer en Código | Ctrl+Z / Ctrl+Y |
+| Menús / pantalla completa | F10 / F11 |
+| Buscar / reemplazar / buscar en biblioteca | Ctrl+F / Ctrl+H / Ctrl+Mayús+F |
+| Ampliar / reducir / restablecer | Ctrl++ / Ctrl+- / Ctrl+0 |
+| Cortar / copiar / pegar / seleccionar todo | Ctrl+X / Ctrl+C / Ctrl+V / Ctrl+A |
+| Deshacer / rehacer | Ctrl+Z / Ctrl+Y |
 
 El punto verde identifica cambios pendientes. **Borrador protegido** confirma la persistencia local. La aplicación comprueba cambios en disco al recuperar el foco, cada 15 segundos y antes de escribir. Si se detecta un conflicto, se pausa el autoguardado de esa nota. Usa **Guardar como** con otro nombre para conservar ambas versiones. Al cerrar una pestaña modificada puedes guardar, conservar su borrador en el lateral, descartar o cancelar. Salir mantiene el orden y la pestaña activa.
 
@@ -81,12 +94,15 @@ El punto verde identifica cambios pendientes. **Borrador protegido** confirma la
 
 ## Verificación
 
+Se declara directamente `@codemirror/search`, ya incluido en CodeMirror, para abrir su panel desde Edit sin duplicar la búsqueda ni el historial.
+
 ```powershell
 npm.cmd test
 npm.cmd run package
 node tests/desktop.cjs
 node tests/markdown.cjs
 node tests/library.cjs
+node tests/ux.cjs
 node tests/performance.cjs
 ```
 
@@ -175,3 +191,32 @@ Huellas de esta compilación local, verificables con `Get-FileHash` en PowerShel
 | Visual-NotePad-1.0.0-rc.1-x64-portable.zip | `A4F930C20AD67D191E221A041BE50544C9B31FB699D0F184D51E5CE5FA4FC7E6` |
 
 El 18 de diciembre de 2026, `npm audit` informó de 12 avisos moderados y uno alto en `tar` dentro de la cadena de herramientas. `npm audit --omit=dev` informó de cero avisos. Todos los paquetes npm están clasificados como desarrollo, incluidos los que Vite incorpora al código final, así que este último resultado por sí solo no acredita la seguridad del ejecutable. Revisar las actualizaciones de herramientas antes de la versión estable.
+
+## Fase 4.1 · v1.0.0-rc.2
+
+El editor visual y el de fuente envían cambios de rango al mismo documento de CodeMirror. El formato pendiente sin selección se aplica al escribir. La selección se restaura con posiciones del Markdown original y los cambios de la proyección se descartan si esta ha quedado desactualizada. Para editar referencias o contenido protegido utiliza Código.
+
+El recorrido `tests/ux.cjs` cubre navegación de menús, temas, zoom, formato pendiente y activo, selección en la fuente, escritura en ambos paneles, corte con portapapeles simulado, deshacer y rehacer, guardado de dos documentos, recientes y restauración del modo Dividido con cambios sin guardar. Las acciones de Help usan un navegador y un diálogo simulados. Pasaron las 12 pruebas unitarias, los tres recorridos de escritorio y los de interfaz, Markdown, biblioteca y carga. La transición de perfil se verificó abriendo con la RC 2 un perfil temporal creado por la RC 1.
+
+### Comparación de rendimiento en Windows x64
+
+Medianas de tres perfiles nuevos con el mismo procedimiento de escritorio. Los tres arranques de la RC 2 fueron 557, 615 y 606 ms.
+
+| Métrica | RC 1 | RC 2 |
+| --- | ---: | ---: |
+| Hasta mostrar el editor | 762 ms | 606 ms |
+| Memoria privada inicial | 186,3 MiB | 185,2 MiB |
+| Memoria privada con borrador y PHP | 233,7 MiB | 235,2 MiB |
+| Conjunto de trabajo inicial | 357,6 MiB | 358,1 MiB |
+| Conjunto de trabajo con dos pestañas | 377,7 MiB | 380,1 MiB |
+
+En una ejecución de carga la apertura de 2 MiB tardó 81 ms y la edición 17 ms, frente a 144 y 35 ms en RC 1. Con diez pestañas y tres grupos se observaron 265,7 MiB privados frente a 264,3 MiB. El recorrido de Markdown registró 294,4 MiB frente a 285,4 MiB. Ahora incluye las seis opciones de encabezado y la segunda superficie editable. Conviene vigilar este aumento de 9 MiB. Son escenarios puntuales y las variaciones de carga y caché impiden atribuir las diferencias únicamente al código.
+
+### Paquetes de la RC 2
+
+7-Zip validó el ZIP y el archivo comprimido incluido en el instalador. Al leer el contenedor NSIS indicó datos adicionales al final del archivo interno, como en la RC 1. El SHA-256 de `resources/app.asar` coincidió con el de la carpeta probada en ambos casos. Sigue pendiente validar el asistente en un Windows limpio y firmar la distribución.
+
+| Archivo | SHA-256 de la compilación local |
+| --- | --- |
+| Visual-NotePad-1.0.0-rc.2-x64-setup.exe | `BBB3E1A0516A9119182C46C82D2A46A9E2B74FC6715DE90FACD5160635100530` |
+| Visual-NotePad-1.0.0-rc.2-x64-portable.zip | `5A86B9ECB0FA2F9563F81D915E91B9544F43F43C7D2FA488DAAC80A877F46B7C` |

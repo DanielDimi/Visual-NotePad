@@ -1,6 +1,6 @@
 # Visual NotePad — especificación de producto y plan de desarrollo
 
-Versión 1.0.0-rc.1 · 18 de diciembre de 2026
+Versión 1.0.0-rc.2 · 18 de diciembre de 2026
 
 ## 1. Objetivo
 
@@ -15,11 +15,11 @@ El usuario principal es un estudiante de desarrollo web que trabaja inicialmente
 - Abrir, crear, editar y guardar archivos Markdown (.md).
 - Modo código: mostrar y editar el texto Markdown original.
 - Modo visual: editar directamente el documento formateado.
-- Modo dividido: editor de código y vista previa sincronizada mientras se escribe.
+- Modo dividido: edición bidireccional de la fuente y el documento visual con historial compartido.
 - Cambiar de modo sin perder contenido ni cambios.
 - Renderizar Markdown compatible con GitHub: encabezados, listas, tareas, enlaces, imágenes, citas, tablas, separadores y bloques de código.
 - Resaltar automáticamente la sintaxis de los bloques delimitados por tres acentos graves cuando se indica un lenguaje (PHP, JavaScript, Java, HTML, CSS, etc.). Si no se conoce, mostrar texto plano.
-- En la edición visual, seleccionar texto y acceder mediante clic derecho a un menú contextual para aplicar negrita, cursiva, tachado y enlaces. El formato debe trasladarse al Markdown, no almacenarse exclusivamente como HTML.
+- Barra contextual en Visual y en ambos paneles de Dividido, con o sin selección. Conservar el Markdown original y aplicar los cambios por rangos.
 
 ### 2.2 Edición de otros archivos
 
@@ -130,6 +130,13 @@ La verificación incluye cambio de modos con comparación de bytes, imágenes re
 - Verificar recuperación, cambio de versión, conflictos de escritura y uso sin conexión. Mantener el formato de sesión y la carpeta de perfil.
 - Generar instalador NSIS por usuario y ZIP para Windows x64 con Electron incluido. Documentar uso, verificación y limitaciones en README.md.
 - Reservar la publicación definitiva para aprobación expresa. Validar firma e instalación en un equipo limpio antes de distribuir.
+
+### Fase 4.1 — Experiencia de edición y menús
+
+- Sustituir la hamburguesa por File, Edit, View y Help. Conservar el resto de la interfaz y la creación de grupos exclusivamente por arrastre.
+- Mostrar formatos activos, selector de texto normal y H1 a H6, enlaces, listas y formatos para escritura posterior. Conservar foco y selección y ajustar la barra a la ventana.
+- Compartir el documento y el historial de CodeMirror entre fuente y edición visual. Mantener el aislamiento, las referencias protegidas y el uso local.
+- Probar menús por teclado y ratón, edición en ambos sentidos, guardado múltiple, recuperación y rendimiento. Regenerar instalador y ZIP de la candidata sin publicar la edición definitiva.
 
 ## 6. Criterios de aceptación mínimos
 
