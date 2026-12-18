@@ -1,3 +1,6 @@
+import { selected, validateTheme, dark, type Theme } from "./themes";
+import { open } from "node:fs/promises";
+import { nativeTheme } from "electron";
 import {
   shell,
   app,
@@ -83,12 +86,9 @@ async function detectChanges() {
 const paths = new Map<string, string>();
 const pathIds = new Map<string, string>();
 const page = join(__dirname, "../dist/index.html");
-function overlay(dark = false) {
-  return {
-    height: 34,
-    color: dark ? "#172639" : "#edf1f6",
-    symbolColor: dark ? "#ffffff" : "#182331",
-  };
+function overlay(t: Theme) {
+  nativeTheme.themeSource = dark(t) ? "dark" : "light";
+  return { height: 34, color: t.colors.title, symbolColor: t.colors.ink };
 }
 function persist() {
   clearTimeout(timer);
@@ -357,8 +357,8 @@ else
         minWidth: 720,
         minHeight: 460,
         titleBarStyle: "hidden",
-        titleBarOverlay: overlay(state.workspace?.dark),
-        backgroundColor: state.workspace?.dark ? "#181e29" : "#f8fafc",
+        titleBarOverlay: overlay(selected(state.workspace!)),
+        backgroundColor: selected(state.workspace!).colors.bg,
         webPreferences: {
           preload: join(__dirname, "preload.js"),
           sandbox: true,
@@ -371,6 +371,82 @@ else
         win.focus();
       });
       win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      ipcMain.handle("theme", async (event, action, value) => {
+        if (
+          event.senderFrame !== win.webContents.mainFrame ||
+          event.senderFrame?.url !== pathToFileURL(page).href
+        )
+          return { error: "Origen inválido" };
+        try {
+          if (action === "preview") {
+            win.setTitleBarOverlay(
+              overlay(
+                value === undefined
+                  ? selected(state.workspace!)
+                  : validateTheme(value),
+              ),
+            );
+            return {};
+          }
+          if (busy) return { error: "Operación en curso" };
+          const filters = [
+            { name: "Tema Visual NotePad", extensions: ["json"] },
+          ];
+          if (action === "import") {
+            const result = await dialog.showOpenDialog(win, {
+              properties: ["openFile"],
+              filters,
+            });
+            if (result.canceled) return {};
+            const path = result.filePaths[0];
+            if (!/\.json$/i.test(path)) throw Error("Selecciona un JSON.");
+            const file = await open(path, "r");
+            try {
+              const info = await file.stat();
+              if (!info.isFile() || info.size > 16384)
+                throw Error("El archivo supera 16 KiB o no es un archivo.");
+              const data = Buffer.alloc(info.size);
+              const { bytesRead } = await file.read(data);
+              if (bytesRead !== info.size) throw Error("Lectura incompleta.");
+              return {
+                theme: validateTheme(
+                  JSON.parse(
+                    new TextDecoder("utf8", { fatal: true }).decode(data),
+                  ),
+                ),
+              };
+            } finally {
+              await file.close();
+            }
+          }
+          if (action === "export") {
+            const theme = validateTheme(value);
+            const result = await dialog.showSaveDialog(win, {
+              filters,
+              defaultPath: "Visual-NotePad.json",
+            });
+            if (result.canceled || !result.filePath) return {};
+            if (!/\.json$/i.test(result.filePath))
+              throw Error("Usa la extensión .json.");
+            const file = await open(result.filePath, "wx");
+            try {
+              await file.writeFile(JSON.stringify(theme, null, 2));
+              await file.sync();
+            } finally {
+              await file.close();
+            }
+            return { done: true };
+          }
+          return { error: "Operación inválida" };
+        } catch (error) {
+          return {
+            error:
+              (error as NodeJS.ErrnoException).code === "EEXIST"
+                ? "Elige un nombre de archivo nuevo."
+                : "No se pudo procesar el tema. Comprueba el JSON, los colores y los permisos.",
+          };
+        }
+      });
       ipcMain.handle("library", async (event, request: LibraryRequest) => {
         if (
           event.senderFrame !== win.webContents.mainFrame ||
@@ -415,8 +491,12 @@ else
         try {
           validate(ws);
           state.active = "";
-          if (ws.dark !== state.workspace?.dark)
-            win.setTitleBarOverlay(overlay(ws.dark));
+          if (
+            ws.theme !== state.workspace?.theme ||
+            ws.dark !== state.workspace?.dark ||
+            ws.custom?.length
+          )
+            win.setTitleBarOverlay(overlay(selected(ws)));
           syncLayout(ws);
           schedule();
           return "";

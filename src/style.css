@@ -12,14 +12,22 @@ body {
   overflow: hidden;
 }
 .app {
-  --bg: white;
-  --surface: #f4f6fa;
-  --ink: #344255;
-  --muted: #69778a;
-  --line: #dce2e9;
-  --hover: #e6edf4;
-  --accent: #007d75;
-  --current: #f2f8f8;
+  --shadow: 0 6px 20px color-mix(in srgb, var(--title) 48%, transparent);
+  --shiki-foreground: var(--ink);
+  --shiki-background: var(--surface);
+  --shiki-token-link: var(--accent);
+  --shiki-token-string: var(--string);
+  --shiki-token-comment: var(--comment);
+  --shiki-token-constant: var(--constant);
+  --shiki-token-keyword: var(--keyword);
+  --shiki-token-parameter: var(--ink);
+  --shiki-token-function: var(--fn);
+  --shiki-token-string-expression: var(--string);
+  --shiki-token-punctuation: var(--muted);
+  --shiki-token-inserted: var(--accent);
+  --shiki-token-deleted: var(--warning);
+  --shiki-token-changed: var(--constant);
+  accent-color: var(--accent);
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -28,14 +36,6 @@ body {
 }
 .dark {
   color-scheme: dark;
-  --bg: #181e29;
-  --surface: #202836;
-  --ink: #dce3ed;
-  --muted: #a5b1c3;
-  --line: #323d4d;
-  --hover: #324155;
-  --accent: #5cd9c9;
-  --current: #222f40;
 }
 header,
 footer,
@@ -51,8 +51,8 @@ h4 {
 header {
   height: 35px;
   flex: none;
-  background: #edf1f6;
-  color: #182331;
+  background: var(--title);
+  color: var(--ink);
   padding: 0 146px 0 14px;
   gap: 4px;
   app-region: drag;
@@ -78,10 +78,7 @@ button {
 button:hover {
   background: var(--hover);
 }
-.dark header {
-  background: #172639;
-  color: #eff4fa;
-}
+
 button:disabled {
   opacity: 0.5;
   cursor: default;
@@ -140,7 +137,7 @@ i {
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 8px;
-  box-shadow: 0 8px 26px #08162826;
+  box-shadow: var(--shadow);
   padding: 5px;
   app-region: no-drag;
 }
@@ -236,7 +233,7 @@ section {
 nav {
   height: 35px;
   flex: none;
-  background: var(--surface);
+  background: var(--tabs);
   color: var(--muted);
   box-shadow: inset 0 -1px var(--line);
   padding-right: 3px;
@@ -259,7 +256,7 @@ nav {
   width: 13px;
 }
 .selected {
-  background: var(--bg);
+  background: var(--tab);
   color: var(--ink);
 }
 .active .selected {
@@ -271,19 +268,19 @@ b {
 }
 .php,
 .xml {
-  color: #9583de;
+  color: var(--fn);
 }
 .md,
 .css {
-  color: #428ad5;
+  color: var(--constant);
 }
 .html,
 .java {
-  color: #ed8057;
+  color: var(--keyword);
 }
 .json,
 .js {
-  color: #cc992a;
+  color: var(--string);
 }
 article {
   margin: auto;
@@ -334,7 +331,7 @@ kbd {
   font-family: Consolas, monospace;
   line-height: 1.55;
 }
-.cm-editor .cm-gutters {
+.app .cm-editor .cm-gutters {
   background: var(--bg);
   border: 0;
   color: var(--muted);
@@ -345,22 +342,34 @@ kbd {
 .cm-editor .cm-lineNumbers .cm-gutterElement {
   min-width: 40px;
 }
-.cm-editor .cm-activeLine,
-.cm-editor .cm-activeLineGutter {
+
+.app ::selection {
+  background: var(--selection);
+  color: var(--ink);
+}
+.app .cm-content {
+  caret-color: var(--ink);
+}
+.app .cm-editor .cm-cursor {
+  border-left-color: var(--ink);
+}
+.app .cm-editor .cm-selectionBackground {
+  background: var(--selection) !important;
+}
+.app .cm-editor :is(.cm-panels, .cm-tooltip, .cm-button, .cm-textfield) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.app .cm-editor .cm-searchMatch {
+  background: var(--selection);
+  outline: 1px solid var(--accent);
+}
+.app .cm-editor .cm-activeLine,
+.app .cm-editor .cm-activeLineGutter {
   background: var(--current);
 }
-.dark .cm-content {
-  caret-color: white;
-}
-.dark .cm-editor .cm-cursor {
-  border-left-color: white;
-}
-.dark .cm-line span {
-  filter: invert(0.88) hue-rotate(180deg);
-}
-.dark .cm-editor .cm-selectionBackground {
-  background: #425474 !important;
-}
+
 footer {
   height: 23px;
   flex: none;
@@ -371,8 +380,8 @@ footer {
   border-top: 1px solid var(--line);
 }
 .error {
-  background: #fff0eb;
-  color: #972911;
+  background: var(--surface);
+  color: var(--warning);
   white-space: normal;
 }
 .drop {
@@ -445,13 +454,10 @@ footer {
 }
 .conflict,
 .library small {
-  color: #bd4a25;
+  color: var(--warning);
   margin-right: 6px;
 }
-.dark .conflict,
-.dark .library small {
-  color: #ffb38f;
-}
+
 footer {
   gap: 4px;
 }

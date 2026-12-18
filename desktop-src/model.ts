@@ -1,3 +1,4 @@
+import type { Theme } from "./themes";
 export type Doc = {
   id: string;
   name: string;
@@ -76,6 +77,10 @@ export type Reply = {
 };
 export type Edit = { from: number; to: number; insert: string };
 export interface Bridge {
+  theme: (
+    action: "preview" | "import" | "export",
+    theme?: Theme,
+  ) => Promise<{ theme?: Theme; error?: string; done?: boolean }>;
   library: (request: LibraryRequest) => Promise<Reply>;
   fileState: (fn: (state: FileState) => void) => void;
   copy: (text: string) => Promise<void>;

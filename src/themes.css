@@ -1,0 +1,80 @@
+.themeEditor {
+  margin: auto 14px auto auto;
+  max-height: calc(100vh - 60px);
+  width: min(410px, 95vw);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.themeEditor::backdrop {
+  background: transparent;
+}
+.themeEditor form {
+  display: grid;
+  gap: 8px;
+  grid-template-rows: auto auto auto auto minmax(75px, 1fr) auto auto auto;
+  max-height: calc(100vh - 100px);
+}
+.themeRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.themeRow input,
+.themeRow select {
+  font: inherit;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 5px;
+  border-radius: 4px;
+  min-width: 0;
+}
+.themeRow select,
+label.themeRow input {
+  flex: 1;
+}
+.themeRow .hex {
+  width: 84px;
+  font:
+    13px Consolas,
+    monospace;
+}
+.themeRow input[type="color"] {
+  width: 34px;
+  height: 26px;
+  padding: 1px;
+  cursor: pointer;
+}
+.themeRow [aria-invalid="true"] {
+  border-color: var(--warning);
+}
+.themeEditor small {
+  color: var(--muted);
+}
+.themeEditor .primary {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+  padding-inline: 12px;
+}
+.palette {
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  padding: 6px 5px;
+}
+.palette .themeRow {
+  padding-block: 3px;
+}
+.themeEditor .sample {
+  font:
+    13px Consolas,
+    monospace;
+  background: var(--bg);
+  padding: 8px;
+  border-radius: 4px;
+}

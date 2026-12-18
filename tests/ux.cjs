@@ -86,8 +86,8 @@ async function run() {
     await key("Control+0");
     await p.waitForFunction((initial) => window.innerWidth === initial, width);
     assert.equal(await zoom(), 1);
-    await click("View", "Theme");
-    await item("Light").click();
+    await click("View", "Themes");
+    await item("Visual Light").click();
     await p.getByTitle("Tema oscuro").waitFor();
     await click("File", "New File");
     await p.locator(".cm-content").waitFor();

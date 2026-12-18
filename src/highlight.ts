@@ -1,4 +1,4 @@
-import { createHighlighterCore } from "shiki/core";
+import { createHighlighterCore, createCssVariablesTheme } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 const languages = {
   php: () => import("shiki/langs/php.mjs"),
@@ -14,10 +14,7 @@ const languages = {
 };
 const highlighter = createHighlighterCore({
   engine: createJavaScriptRegexEngine(),
-  themes: [
-    import("shiki/themes/github-light.mjs"),
-    import("shiki/themes/github-dark.mjs"),
-  ],
+  themes: [createCssVariablesTheme()],
   langs: [],
 });
 export async function highlight(code: string, key: string) {
@@ -27,6 +24,6 @@ export async function highlight(code: string, key: string) {
   await engine.loadLanguage(languages[lang as keyof typeof languages]());
   return engine.codeToTokens(code, {
     lang,
-    themes: { light: "github-light", dark: "github-dark" },
+    theme: "css-variables",
   }).tokens;
 }

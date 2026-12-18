@@ -1,3 +1,28 @@
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { tags } from "@lezer/highlight";
+const coloring = syntaxHighlighting(
+  HighlightStyle.define([
+    { tag: tags.keyword, color: "var(--keyword)" },
+    { tag: [tags.string, tags.regexp], color: "var(--string)" },
+    {
+      tag: [tags.number, tags.bool, tags.constant(tags.name), tags.atom],
+      color: "var(--constant)",
+    },
+    { tag: tags.comment, color: "var(--comment)" },
+    {
+      tag: [tags.function(tags.name), tags.typeName, tags.tagName],
+      color: "var(--fn)",
+    },
+    {
+      tag: [tags.heading, tags.link],
+      color: "var(--accent)",
+      fontWeight: "bold",
+    },
+    { tag: tags.strong, fontWeight: "bold" },
+    { tag: tags.emphasis, fontStyle: "italic" },
+    { tag: tags.strikethrough, textDecoration: "line-through" },
+  ]),
+);
 import {
   Component,
   lazy,
@@ -71,7 +96,7 @@ export function Editor({
       cache.get(doc.id) ??
       EditorState.create({
         doc: doc.text,
-        extensions: [basicSetup, syntax.of([])],
+        extensions: [basicSetup, coloring, syntax.of([])],
       });
     cache.delete(doc.id);
     let previewTimer: number | undefined;

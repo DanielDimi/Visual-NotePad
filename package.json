@@ -1,7 +1,7 @@
 {
   "name": "visual-notepad",
   "productName": "Visual NotePad",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "private": true,
   "description": "Editor local de texto y notas Markdown",
   "author": "DanielDimi",
@@ -26,6 +26,7 @@
     "@codemirror/search": "6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
+    "@lezer/highlight": "1.2.5",
     "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",

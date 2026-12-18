@@ -117,12 +117,6 @@
 .tools option {
   background: var(--bg);
 }
-.snippet span {
-  color: var(--light);
-}
-.dark .snippet span {
-  color: var(--dark);
-}
 .format,
 .format form {
   display: flex;
@@ -133,7 +127,7 @@
   z-index: 10;
   background: var(--bg);
   border: 1px solid var(--line);
-  box-shadow: 0 4px 16px #091c3226;
+  box-shadow: var(--shadow);
   border-radius: 7px;
   padding: 4px;
 }

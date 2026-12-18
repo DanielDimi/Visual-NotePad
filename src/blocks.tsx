@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import type { ThemedToken } from "shiki";
 import type { Code } from "mdast";
 import type { EditorView } from "codemirror";
@@ -142,15 +142,7 @@ export function Block({
                 <span key={i}>
                   {i > 0 ? "\n" : ""}
                   {line.map((token, j) => (
-                    <span
-                      key={j}
-                      style={
-                        {
-                          "--light": token.color,
-                          "--dark": token.htmlStyle?.["--shiki-dark"],
-                        } as CSSProperties
-                      }
-                    >
+                    <span key={j} style={{ color: token.color }}>
                       {token.content}
                     </span>
                   ))}

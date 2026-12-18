@@ -1,3 +1,4 @@
+import { validatePreferences, type Preferences } from "./themes";
 import type { Session } from "./model";
 export type Mode = "code" | "visual" | "split";
 export type Zone = "left" | "right" | "top" | "bottom" | "center";
@@ -62,12 +63,11 @@ export type Split = {
   b: Panel;
 };
 export type Panel = Group | Split;
-export type Workspace = {
+export type Workspace = Preferences & {
   root: Panel;
   focus: string;
   width: number;
   hidden: boolean;
-  dark: boolean;
 };
 export function groups(panel: Panel): Group[] {
   return "tabs" in panel ? [panel] : [...groups(panel.a), ...groups(panel.b)];
@@ -147,6 +147,7 @@ export function validate(ws: Workspace) {
     }
   }
   check(ws.root, 0);
+  validatePreferences(ws);
   if (
     !groups(ws.root).some((g) => g.id === ws.focus) ||
     !Number.isFinite(ws.width) ||

@@ -1,3 +1,12 @@
+import {
+  choose,
+  selected,
+  dark,
+  presets,
+  type Theme,
+} from "../desktop-src/themes";
+import { lazy, Suspense, type CSSProperties } from "react";
+const ThemeEditor = lazy(() => import("./themes"));
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { PanelLeft, FolderOpen, ArchiveRestore, Sun, Moon } from "lucide-react";
@@ -39,6 +48,8 @@ function App() {
   const [folder, setFolder] = useState("");
   const [error, warn] = useState("");
   const [status, report] = useState("");
+  const [editing, editTheme] = useState(false);
+  const [preview, paint] = useState<Theme>();
   const ws = session.workspace;
   const doc = session.docs.find((d) => d.id === session.active);
   const drafts = session.docs.filter((d) => d.closed);
@@ -148,6 +159,7 @@ function App() {
   useEffect(() => {
     function handle(e: KeyboardEvent) {
       if (
+        editing ||
         !ws ||
         e.altKey ||
         e.isComposing ||
@@ -219,11 +231,33 @@ function App() {
     });
   }
   if (!ws) return null;
+  const palette = preview ?? selected(ws);
+  const style = Object.fromEntries(
+    Object.entries(palette.colors).map(([k, v]) => ["--" + k, v]),
+  ) as CSSProperties;
   return (
-    <div className={ws.dark ? "app dark" : "app"}>
+    <div className={dark(palette) ? "app dark" : "app"} style={style}>
+      {editing && (
+        <Suspense fallback={null}>
+          <ThemeEditor
+            ws={ws}
+            preview={paint}
+            close={(next) => {
+              if (next) update(next);
+              paint(undefined);
+              editTheme(false);
+            }}
+          />
+        </Suspense>
+      )}
       <header>
         <strong>VNP</strong>
-        <Menus session={session} update={update} run={run} />
+        <Menus
+          advanced={() => editTheme(true)}
+          session={session}
+          update={update}
+          run={run}
+        />
         <button
           title="Explorador"
           aria-expanded={!ws.hidden}
@@ -235,7 +269,7 @@ function App() {
         <i />
         <button
           title={ws.dark ? "Tema claro" : "Tema oscuro"}
-          onClick={() => update({ ...ws, dark: !ws.dark })}
+          onClick={() => update(choose(ws, presets[ws.dark ? 1 : 0]))}
         >
           {ws.dark ? <Sun /> : <Moon />}
         </button>

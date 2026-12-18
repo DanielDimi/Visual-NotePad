@@ -1,3 +1,4 @@
+import { available, choose, selected } from "../desktop-src/themes";
 import { useEffect, useRef, useState } from "react";
 import { EditorView } from "codemirror";
 import {
@@ -19,11 +20,12 @@ import { language } from "./editor";
 const labels = ["File", "Edit", "View", "Help"];
 type Item = [string, () => void, string?, boolean?, boolean?];
 type Props = {
+  advanced: () => void;
   session: Session;
   update: (ws: Workspace) => void;
   run: (cmd: Command, id?: string) => Promise<void>;
 };
-export function Menus({ session, update, run }: Props) {
+export function Menus({ session, update, run, advanced }: Props) {
   const bar = useRef<HTMLDivElement>(null);
   const [index, open] = useState(-1);
   const [more, expand] = useState("");
@@ -54,8 +56,13 @@ export function Menus({ session, update, run }: Props) {
       return recent.map((path) => [path, () => run("recent", path)]);
     if (more === "theme")
       return [
-        ["Dark", () => update({ ...ws, dark: true }), "", ws.dark],
-        ["Light", () => update({ ...ws, dark: false }), "", !ws.dark],
+        ...available(ws).map((theme): Item => [
+          theme.name,
+          () => update(choose(ws, theme)),
+          selected(ws).name === theme.name ? "✓" : "",
+          selected(ws).name === theme.name,
+        ]),
+        ["Advanced…", advanced, "", false, true],
       ];
     if (more === "keys")
       return [
@@ -124,7 +131,7 @@ export function Menus({ session, update, run }: Props) {
           "",
           !md || mode === "split",
         ],
-        ["Theme", () => expand("theme"), "›", false, true],
+        ["Themes", () => expand("theme"), "›", false, true],
         systemItem("Zoom In", "zoomIn", "Ctrl++"),
         systemItem("Zoom Out", "zoomOut", "Ctrl+-"),
         systemItem("Reset Zoom", "resetZoom", "Ctrl+0"),
@@ -250,7 +257,12 @@ export function Menus({ session, update, run }: Props) {
       if (index >= 0 && !bar.current?.contains(e.target as Node)) switchTo(-1);
     }
     function key(e: KeyboardEvent) {
-      if (e.altKey || e.isComposing || document.getElementById("root")?.inert)
+      if (
+        document.querySelector("dialog[open]") ||
+        e.altKey ||
+        e.isComposing ||
+        document.getElementById("root")?.inert
+      )
         return;
       const k = e.key;
       if (k === "F10" && !e.shiftKey) {
@@ -332,7 +344,7 @@ export function Menus({ session, update, run }: Props) {
               )}
               {rows.map(([name, , shortcut, disabled, divider], j) => (
                 <button
-                  key={name}
+                  key={j}
                   role="menuitem"
                   title={name}
                   disabled={disabled || more === "keys"}
