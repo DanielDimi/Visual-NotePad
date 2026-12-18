@@ -12,11 +12,15 @@ win:
   icon: build/icon.ico
   artifactName: Visual-NotePad-${version}-x64-portable.${ext}
 nsis:
+  # Never invoke the recursive uninstaller bundled with RC 1 and RC 2.
+  guid: 5d93fce5-6da2-4c33-9ef8-475d3a178cf2
+  shortcutName: Visual NotePad 1
+  include: build/installer.nsh
   artifactName: Visual-NotePad-${version}-x64-setup.${ext}
   oneClick: false
   perMachine: false
   allowElevation: false
-  allowToChangeInstallationDirectory: true
+  allowToChangeInstallationDirectory: false
   deleteAppDataOnUninstall: false
   installerLanguages: [es_ES, en_US]
   runAfterFinish: false
