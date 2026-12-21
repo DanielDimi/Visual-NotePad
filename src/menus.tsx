@@ -45,12 +45,7 @@ export function Menus({ session, update, run, advanced }: Props) {
   }
   function sidebar(selector: string) {
     if (ws.hidden) update({ ...ws, hidden: false });
-    if (selector.startsWith(".library"))
-      document
-        .querySelector<HTMLButtonElement>(
-          '.library button[aria-expanded="false"]',
-        )
-        ?.click();
+
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>("aside " + selector)?.focus(),
     );
@@ -111,7 +106,7 @@ export function Menus({ session, update, run, advanced }: Props) {
           () => update({ ...ws, hidden: !ws.hidden }),
           "Ctrl+Shift+E",
         ],
-        ["Library", () => sidebar(".library button")],
+
         [
           "Recovered Drafts",
           () => sidebar(".draft"),
@@ -233,12 +228,7 @@ export function Menus({ session, update, run, advanced }: Props) {
       ],
       ["Find", () => search(false), "Ctrl+F", !doc, true],
       ["Replace", () => search(true), "Ctrl+H", !doc],
-      [
-        "Find in Library",
-        () => sidebar(".library input"),
-        "Ctrl+Shift+F",
-        !session.libraryRoot,
-      ],
+
       [
         "Format Markdown",
         () => {
@@ -306,10 +296,11 @@ export function Menus({ session, update, run, advanced }: Props) {
         system(k === "0" ? "resetZoom" : k === "-" ? "zoomOut" : "zoomIn")();
       else if (
         e.ctrlKey &&
+        !e.shiftKey &&
         ["f", "h"].includes(k.toLowerCase()) &&
         !(e.target instanceof HTMLInputElement)
       ) {
-        activate(list(1)[e.shiftKey ? 8 : k.toLowerCase() === "h" ? 7 : 6]);
+        activate(list(1)[k.toLowerCase() === "h" ? 7 : 6]);
       } else return;
       e.preventDefault();
       e.stopImmediatePropagation();

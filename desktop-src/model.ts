@@ -19,6 +19,7 @@ export type Session = {
   active: string;
   workspace?: Workspace;
   libraryRoot?: string;
+  folders?: string[];
   recent?: string[];
 };
 export type LibraryRequest = {
@@ -44,7 +45,17 @@ export function createDoc(): Doc {
     dirty: false,
   };
 }
-export type Entry = { name: string; id: string; folder: boolean };
+export type ExplorerRequest = { id: string } & (
+  | { action: "remove" | "delete" | "move" }
+  | { action: "rename"; name: string }
+  | { action: "paste"; destination: string; cut: boolean }
+);
+export type Entry = {
+  root?: string;
+  name: string;
+  id: string;
+  folder: boolean;
+};
 export type Command =
   | "recent"
   | "saveAll"
@@ -73,10 +84,11 @@ export type Reply = {
   session?: Session;
   entries?: Entry[];
   error?: string;
-  folder?: string;
+  changed?: boolean;
 };
 export type Edit = { from: number; to: number; insert: string };
 export interface Bridge {
+  explorer: (request: ExplorerRequest) => Promise<Reply>;
   theme: (
     action: "preview" | "import" | "export",
     theme?: Theme,

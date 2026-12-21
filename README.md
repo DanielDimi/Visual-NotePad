@@ -1,15 +1,15 @@
 # Visual NotePad
 
-Editor local para Windows x64, **v1.0.0**. Incluye biblioteca de notas Markdown, edición visual, grupos de editores y recuperación de borradores. Los perfiles nuevos arrancan en oscuro y recuerdan la elección de tema.
+Editor local para Windows x64, **v1.0.1**. Incluye un explorador de archivos, edición visual, grupos de editores y recuperación de borradores. Los perfiles nuevos arrancan en oscuro y recuerdan la elección de tema.
 
 ## Instalar o actualizar en Windows x64
 
-[Descargas y notas de la versión](https://github.com/DanielDimi/Visual-NotePad/releases/tag/v1.0.0) · [Historial](CHANGELOG.md)
+[Descargas y notas de la versión](https://github.com/DanielDimi/Visual-NotePad/releases) · [Historial](CHANGELOG.md)
 
-- Cierra Visual NotePad. Ejecuta `Visual-NotePad-1.0.0-x64-setup.exe` y sigue el asistente por usuario. El acceso de Inicio se llama **Visual NotePad 1**. La instalación utiliza su propia carpeta de programas. Para actualizar, cierra la aplicación e instala sobre la misma cuenta.
+- Cierra Visual NotePad. Ejecuta `Visual-NotePad-1.0.1-x64-setup.exe` y sigue el asistente por usuario. El acceso de Inicio se llama **Visual NotePad 1**. La instalación utiliza su propia carpeta de programas. Para actualizar, cierra la aplicación e instala sobre la misma cuenta.
 - **Si utilizabas RC 1 o RC 2**, la nueva instalación se registra por separado y reutiliza tu perfil. No ejecutes el desinstalador antiguo si la carpeta contiene proyectos o documentos. Puede borrar el directorio completo. Haz una copia independiente de los datos antes de gestionar esa instalación anterior.
-- Para ejecutar sin instalar, extrae **todo** `Visual-NotePad-1.0.0-x64-portable.zip` en una carpeta nueva y abre `Visual NotePad.exe`. Ambos formatos incluyen Electron y su entorno de ejecución. Funcionan sin conexión y sin instalar Node.js.
-- Ambos comparten el perfil de Windows en `%APPDATA%\Visual NotePad`. El ZIP transporta los binarios. La sesión, preferencias y borradores se quedan en el equipo. La biblioteca permanece en la carpeta elegida. Conserva una copia de ambas carpetas antes de actualizar, con la aplicación cerrada.
+- Para ejecutar sin instalar, extrae **todo** `Visual-NotePad-1.0.1-x64-portable.zip` en una carpeta nueva y abre `Visual NotePad.exe`. Ambos formatos incluyen Electron y su entorno de ejecución. Funcionan sin conexión y sin instalar Node.js.
+- Ambos comparten el perfil de Windows en `%APPDATA%\Visual NotePad`. El ZIP transporta los binarios. La sesión, preferencias y borradores se quedan en el equipo. Conserva una copia de tu perfil y tus archivos antes de actualizar, con la aplicación cerrada.
 - La aplicación carece de firma digital y Windows puede advertir sobre el editor desconocido. Verifica la procedencia y el SHA-256 antes de ejecutar. La distribución y las actualizaciones son manuales.
 
 ## Espacio de trabajo
@@ -17,16 +17,16 @@ Editor local para Windows x64, **v1.0.0**. Incluye biblioteca de notas Markdown,
 La barra junto a **VNP** se maneja con el ratón o con F10, flechas, Intro y Escape.
 
 - **File** crea y abre archivos o carpetas. **Open Recent** recuerda hasta cinco rutas externas en el perfil local. **Save All** guarda las pestañas abiertas modificadas en orden y solicita un destino para cada borrador nuevo. Si cancelas o hay un conflicto se detiene. Los archivos ya escritos se conservan.
-- **Edit** incluye historial, portapapeles, selección, búsqueda y reemplazo. **Find** y **Replace** usan el panel de CodeMirror. Al buscar desde Visual se abre Dividido para mostrar la fuente. **Find in Library** busca en la biblioteca seleccionada.
-- **View** permite ir al explorador, biblioteca y borradores recuperados, cambiar el modo Markdown del grupo activo, tema, zoom y pantalla completa.
+- **Edit** incluye historial, portapapeles, selección, búsqueda y reemplazo. **Find** y **Replace** usan el panel de CodeMirror. Al buscar desde Visual se abre Dividido para mostrar la fuente.
+- **View** permite ir al explorador y a los borradores recuperados, cambiar el modo Markdown del grupo activo, tema, zoom y pantalla completa.
 - **Help** muestra los atajos y la versión. El enlace a GitHub abre el navegador y requiere conexión. El editor funciona sin red.
 
-El botón lateral pliega el explorador. Arrastra su borde para cambiar el ancho. La luna y el sol dan acceso rápido a Visual Light y Visual Dark.
+El botón lateral pliega el explorador. Arrastra su borde para cambiar el ancho. Elige el tema en **View → Themes**.
 
 1. Pulsa **+** en la fila de pestañas del grupo donde quieres crear un documento.
 2. Los grupos se crean exclusivamente por arrastre. Ajusta cada separador con el puntero o las flechas del teclado. El último grupo permanece disponible aunque cierres todos los documentos.
 3. Arrastra una pestaña o un archivo del explorador al borde superior, inferior, izquierdo o derecho. El área sombreada anticipa la división. En las esquinas gana el borde más cercano en proporción al tamaño del editor. En caso de empate se usa izquierda o derecha. Suelta en el centro para abrir o mover dentro del grupo, o sobre una pestaña para insertar delante. Al mover la última pestaña se elimina el grupo vacío. **Unir grupo** traslada sus pestañas al primer grupo restante.
-4. Selecciona el editor que quieres guardar. La barra inferior refleja el documento activo. Al salir se conservan las divisiones, pestañas, selecciones, grupo activo, tema y ancho y visibilidad del explorador. Para volver a navegar por una carpeta, ábrela de nuevo.
+4. Selecciona el editor que quieres guardar. La barra inferior refleja el documento activo. Al salir se conservan las divisiones, pestañas, selecciones, grupo activo, tema y ancho y visibilidad del explorador. Las carpetas añadidas se restauran al iniciar.
 
 ## Temas
 
@@ -37,13 +37,13 @@ El botón lateral pliega el explorador. Arrastra su borde para cambiar el ancho.
 3. **Guardar** aplica los cambios. **Cancelar** o Escape restaura la paleta anterior. **Restablecer** recupera los colores del predefinido de origen. Para renombrar, cambia el nombre de un tema propio y guarda. La eliminación tiene confirmación.
 4. **Exportar JSON** crea un archivo nuevo sin sobrescribir otro. **Importar JSON** carga una vista previa. Pulsa Guardar para conservarla. Se admiten hasta 32 temas propios y archivos UTF-8 de hasta 16 KiB, con los campos `version` (1), `name`, `base` y `colors`. Utiliza un tema exportado como plantilla. Se rechazan claves adicionales, CSS libre y valores inválidos.
 
-## Biblioteca y borradores
+## Explorador y borradores
 
-1. Pulsa **Elegir biblioteca** junto a Biblioteca en el lateral y selecciona una carpeta local. La aplicación recuerda la ruta. Al cambiar de ubicación, las notas abiertas de la anterior pasan a guardado manual y los archivos siguen en su carpeta original.
-2. Usa **Nueva nota** o **Nueva carpeta** y selecciona el destino. Cada nota es un archivo UTF-8 con extensión `.md`. El menú de tres puntos permite renombrar o mover, y eliminar previa confirmación. La eliminación usa la papelera del sistema. Las carpetas con contenido ajeno a la biblioteca quedan protegidas.
-3. Escribe en **Buscar notas** para filtrar por nombre y contenido, incluidos los cambios abiertos. La búsqueda recorre las subcarpetas localmente. Usa **Actualizar biblioteca** para ver cambios de organización realizados desde fuera.
+Añade carpetas con Ctrl+Mayús+O. Haz clic derecho en una carpeta o archivo para gestionarlo, incluidas las propias carpetas raíz. Con el foco en el elemento puedes usar F2 para renombrar, Supr para eliminar y Ctrl+C, Ctrl+X y Ctrl+V para copiar, cortar y pegar dentro del explorador. **Mover a…** abre el selector de destino.
 
-La barra inferior indica el origen del documento. Las notas abiertas o creadas desde **Biblioteca** llevan un icono de libro y se autoguardan tras unos 800 ms. Los documentos externos se guardan explícitamente con Ctrl+S. **Guardar como** en otra ruta vincula la pestaña a la copia externa. Los documentos sin nombre y los borradores conservados se recuperan desde la sesión local.
+**Quitar del explorador** desvincula la carpeta. **Eliminar** pide confirmación y la envía a la papelera con su contenido. Si aceptas sobrescribir una carpeta, se sustituye completa. Las pestañas que pierden su archivo se conservan como borradores.
+
+Guarda los documentos externos con Ctrl+S. Los borradores conservados se recuperan desde el lateral.
 
 ## Markdown
 
@@ -51,7 +51,7 @@ Abre un archivo `.md` o crea un documento sin nombre. Cada grupo recuerda su pro
 
 - **Código** permite editar la fuente con CodeMirror 6.
 - **Visual** permite escribir sobre el documento formateado y marcar tareas.
-- **Dividido** permite editar la fuente y el documento formateado en paralelo. Ambas superficies comparten el historial de CodeMirror y sincronizan el desplazamiento proporcionalmente.
+- **Dividido** permite editar la fuente y el documento formateado en paralelo. Arrastra el separador o usa las flechas con el separador enfocado para ajustar el ancho. Ambas superficies comparten el historial de CodeMirror y sincronizan el desplazamiento proporcionalmente.
 
 Haz clic derecho en Visual o en cualquiera de los dos paneles de Dividido. **Edit → Format Markdown** abre la misma barra. Con texto seleccionado puedes aplicar negrita, cursiva, tachado, enlace o código en línea. Sin selección puedes activar formatos para la próxima escritura. El botón **H** ofrece texto normal y seis niveles de encabezados. El desplegable flota debajo de la barra y adapta su altura o se abre hacia arriba si falta espacio. Encabezados y listas actúan sobre la línea actual o las líneas seleccionadas. Los botones resaltan el formato detectado. Usa Código para ajustes de delimitadores anidados o construcciones protegidas.
 
@@ -61,7 +61,7 @@ Los bloques delimitados admiten selección de lenguaje y copia de su contenido. 
 
 En la prueba de ida y vuelta de Milkdown con CommonMark y GFM, una referencia se convirtió en enlace directo y un bloque con virgulillas perdió sus metadatos. La aplicación usa unified, remark-parse y remark-gfm para obtener nodos con posiciones de origen. La vista visual aplica cambios de rango al documento de CodeMirror y comparte su historial. Cambiar de modo evita serializar el árbol. Los paquetes de representación se cargan al entrar en Visual o Dividido.
 
-React solo crea elementos previstos. HTML incrustado y construcciones sin soporte se muestran como texto protegido. Los enlaces muestran su destino al pasar el puntero y permanecen inactivos. Se admiten imágenes relativas PNG, JPEG, GIF y WebP de hasta 5 MiB en la carpeta del Markdown o sus subcarpetas, sin rutas ascendentes, enlaces simbólicos ni solicitudes externas. En documentos sin guardar hace falta guardar como Markdown para resolver imágenes relativas.
+React solo crea elementos previstos. HTML incrustado y construcciones sin soporte se muestran como texto protegido. Los enlaces internos como `[Inicio](#inicio)` permiten saltar a un encabezado en Visual y Dividido. Los enlaces externos permanecen inactivos. Se admiten imágenes relativas PNG, JPEG, GIF y WebP de hasta 5 MiB en la carpeta del Markdown o sus subcarpetas, sin rutas ascendentes, enlaces simbólicos ni solicitudes externas. En documentos sin guardar hace falta guardar como Markdown para resolver imágenes relativas.
 
 Para ajustar delimitadores, referencias, tablas complejas, escapes o HTML usa Código. Algunos escapes se muestran literalmente al editar. El análisis visual se ejecuta en el hilo de la interfaz y puede ralentizar documentos muy grandes.
 
@@ -74,7 +74,7 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia empaquetada y ejecuta `npm.cmd run package`. La salida queda en `release\1.0.0\`. La primera compilación descarga herramientas. La publicación automática está deshabilitada.
+Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia empaquetada y ejecuta `npm.cmd run package`. La salida queda en `release\1.0.1\`. La primera compilación descarga herramientas. La publicación automática está deshabilitada.
 
 ## Atajos
 
@@ -88,7 +88,7 @@ Para generar el instalador NSIS, ZIP y carpeta `win-unpacked`, cierra la copia e
 | Mostrar u ocultar el explorador | Ctrl+Mayús+E |
 | Ajustar separador con foco | Flechas en su eje |
 | Menús / pantalla completa | F10 / F11 |
-| Buscar / reemplazar / buscar en biblioteca | Ctrl+F / Ctrl+H / Ctrl+Mayús+F |
+| Buscar / reemplazar | Ctrl+F / Ctrl+H |
 | Ampliar / reducir / restablecer | Ctrl++ / Ctrl+- / Ctrl+0 |
 | Cortar / copiar / pegar / seleccionar todo | Ctrl+X / Ctrl+C / Ctrl+V / Ctrl+A |
 | Deshacer / rehacer | Ctrl+Z / Ctrl+Y |
@@ -101,7 +101,7 @@ El punto de color de la pestaña identifica cambios pendientes. **Borrador prote
 - React y Lucide componen la interfaz. CodeMirror 6 conserva el historial en memoria por pestaña y carga los lenguajes PHP, HTML, CSS, JS, Java, Markdown, JSON y XML bajo demanda. Las ediciones viajan por IPC como rangos. El resto de extensiones utiliza texto plano.
 - SQLite integrado en Node guarda la sesión en `session.sqlite` dentro del perfil de Electron del usuario. El texto se almacena localmente sin cifrar. La primera edición programa una escritura a los 500 ms y salir solicita otra inmediata. Las sesiones antiguas migran al guardar. Una transacción actualiza los metadatos y solo los textos modificados. Una interrupción puede perder pulsaciones posteriores a la última confirmación.
 - Archivos UTF-8 de hasta 16 MiB. Se conserva el BOM y se utiliza el primer tipo de salto de línea detectado en todo el archivo. Los nuevos usan CRLF. Los archivos binarios con NUL y las secuencias UTF-8 inválidas se rechazan.
-- El guardado sincroniza un temporal vecino, compara SHA-256 y renombra. Queda una pequeña ventana de carrera entre comparación y reemplazo. La biblioteca requiere almacenamiento local.
+- El guardado sincroniza un temporal vecino, compara SHA-256 y renombra. Queda una pequeña ventana de carrera entre comparación y reemplazo.
 - TypeScript y los paquetes de tipos verifican los dos procesos. Vite compila la interfaz. electron-builder sustituye a Electron Packager para crear el asistente NSIS y el ZIP desde la misma compilación. Prettier uniforma el formato. Las dependencias se instalan para desarrollo porque la interfaz queda empaquetada y el proceso principal utiliza módulos integrados.
 
 El instalador usa una identidad nueva desde RC 3. `build/installer.nsh` limita la limpieza a rutas de la aplicación y evita el borrado recursivo. Al cambiar Electron, revisa la lista de binarios y locales y vuelve a comprobar instalación, actualización y desinstalación. Los ajustes de dependencias en `package.json` fijan versiones corregidas de tar, glob, minimatch, semver y ASAR. Los objetivos compatibles son NSIS y ZIP para Windows x64. No se ha validado Squirrel.
@@ -116,6 +116,7 @@ npm.cmd run package
 node tests/desktop.cjs
 node tests/markdown.cjs
 node tests/library.cjs
+node tests/explorer.cjs
 node tests/ux.cjs
 node tests/themes.cjs
 node tests/performance.cjs

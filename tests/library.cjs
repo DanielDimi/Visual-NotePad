@@ -39,22 +39,22 @@ async function run() {
       };
     }, root);
   }
-  const title = (name) => page.getByTitle(name, { exact: true });
-  async function submit(name) {
-    await page.getByLabel("Nombre", { exact: true }).fill(name);
-    await page.getByText("Aceptar", { exact: true }).click();
-  }
+  // Exercise existing profiles through the legacy bridge, independent of the explorer UI.
+  const request = (action, path, destination) =>
+    page.evaluate(
+      async (r) => {
+        const response = await window.notes.library(r);
+        if (response.error) throw Error(response.error);
+        return response.items;
+      },
+      { action, path, destination },
+    );
   try {
     await start();
-    await title("Elegir biblioteca").click();
-    await page.locator(".library button[aria-expanded]").click();
-    await page.keyboard.press("Control+Shift+f");
-    await page.locator(".library input:focus").waitFor();
-    await title("Nueva carpeta").click();
-    await submit("DAW");
-    await title("DAW").waitFor();
-    await title("Nueva nota").click();
-    await submit("HTML");
+    await request("pick");
+    await request("folder", "DAW");
+    await request("note", "HTML.md");
+    await page.reload();
     await page.locator(".cm-content").waitFor();
     await page.keyboard.insertText("# Elementos");
     await page.getByText(/Guardado/).waitFor();
@@ -62,16 +62,10 @@ async function run() {
       await fs.readFile(path.join(root, "HTML.md"), "utf8"),
       "# Elementos",
     );
-    await page.getByLabel("Buscar notas").fill("elementos");
-    await title("DAW").waitFor({ state: "detached" });
-    await title("Gestionar HTML.md").waitFor();
-    await page.getByLabel("Buscar notas").fill("");
-    await title("Gestionar HTML.md").click();
-    await page.getByText("Renombrar / mover").click();
-    await page.getByLabel("Carpeta de destino").selectOption("DAW");
-    await submit("Web");
+    await request("move", "HTML.md", "DAW/Web.md");
     const note = path.join(root, "DAW", "Web.md");
-    await title("Gestionar DAW/Web.md").waitFor();
+    await page.reload();
+    await page.locator(".cm-content").waitFor();
     assert.equal(await fs.readFile(note, "utf8"), "# Elementos");
     await fs.writeFile(note, "external");
     await page.locator(".cm-content").click();
@@ -103,13 +97,7 @@ async function run() {
       await fs.readFile(path.join(dir, "copy.md"), "utf8"),
       "# Elementos draft",
     );
-    async function trash() {
-      await title("Gestionar DAW/Web.md").click();
-      await page.getByText("Eliminar", { exact: true }).click();
-      await page
-        .getByText("Eliminar", { exact: true })
-        .waitFor({ state: "detached" });
-    }
+    const trash = () => request("delete", "DAW/Web.md");
     await trash();
     assert.equal(await fs.readFile(note, "utf8"), "external");
     await app.evaluate(({ dialog }, note) => {
@@ -129,7 +117,7 @@ async function run() {
       dialog.showMessageBox = async () => ({ response: 1 });
     });
     await trash();
-    await title("Gestionar DAW/Web.md").waitFor({ state: "detached" });
+
     assert.equal(
       await fs.readFile(path.join(root, "trashed"), "utf8"),
       "changed while confirming",
@@ -140,9 +128,11 @@ async function run() {
     await app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = async () => ({ filePaths: [folder] });
     }, second);
-    await title("Elegir biblioteca").click();
-    await title("Gestionar Segunda.md").waitFor();
-    assert.equal(await title("DAW").count(), 0);
+    await request("pick");
+    assert.deepEqual(
+      (await request("list")).map((e) => e.path),
+      ["Segunda.md"],
+    );
     console.log("PASS library");
   } finally {
     await app?.close().catch(() => {});

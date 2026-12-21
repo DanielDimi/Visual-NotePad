@@ -31,7 +31,8 @@ async function run() {
     await page.keyboard.press("Control+n");
     await page.locator(".cm-content").waitFor();
     await page.keyboard.insertText("perfil guardado");
-    await page.getByTitle("Tema claro").click();
+    for (const label of ["View", "Themes", "Visual Light"])
+      await page.getByText(label, { exact: true }).click();
     const library = path.join(dir, "library");
     await fs.mkdir(library);
     const note = path.join(library, "continuidad.md");
@@ -39,14 +40,14 @@ async function run() {
     await app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = async () => ({ filePaths: [folder] });
     }, library);
-    await page.getByTitle("Elegir biblioteca").click();
+    await page.keyboard.press("Control+Shift+o");
     await page
       .locator("aside")
       .getByText(/continuidad/)
       .waitFor();
     await app.close();
     assert.equal(await start(current), name);
-    await page.getByTitle("Tema oscuro").waitFor();
+    await page.locator(".app:not(.dark)").waitFor();
     await page.locator(".cm-content").getByText("perfil guardado").waitFor();
     await page
       .locator("aside")

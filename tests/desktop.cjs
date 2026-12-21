@@ -97,7 +97,9 @@ async function run() {
     );
     assert.ok(
       snapshotBeforeKill.docs.some(
-        (doc) => doc.id === snapshotBeforeKill.active && doc.text.includes("saved extra"),
+        (doc) =>
+          doc.id === snapshotBeforeKill.active &&
+          doc.text.includes("saved extra"),
       ),
     );
     const closed = require("node:events").once(app.process(), "exit");
@@ -195,7 +197,8 @@ async function run() {
       .waitFor({ state: "detached" });
     await page.keyboard.press("Control+y");
     await page.locator(".active .cm-content").getByText("bottom").waitFor();
-    await page.getByTitle("Tema claro").click();
+    for (const label of ["View", "Themes", "Visual Light"])
+      await page.getByText(label, { exact: true }).click();
     for (const handle of await page.getByRole("separator").all()) {
       const box = await handle.boundingBox();
       const x = box.x + box.width / 2,
@@ -204,6 +207,27 @@ async function run() {
       await page.mouse.down();
       await page.mouse.move(x + 25, y + 25, { steps: 5 });
       await page.mouse.up();
+    }
+    for (const [width, height] of [
+      [720, 460],
+      [1024, 600],
+      [1140, 740],
+    ]) {
+      await app.evaluate(
+        ({ BrowserWindow }, size) =>
+          BrowserWindow.getAllWindows()[0].setSize(...size),
+        [width, height],
+      );
+      await page.waitForFunction(
+        () => document.querySelectorAll("section").length === 3,
+      );
+      const sizes = await page
+        .locator("section")
+        .evaluateAll((nodes) =>
+          nodes.map((el) => [el.clientWidth, el.clientHeight]),
+        );
+      for (const [w, h] of sizes)
+        assert.ok(w >= 240 && h >= 180, JSON.stringify(sizes));
     }
     const snapshot = () =>
       page.evaluate(

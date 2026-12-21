@@ -22,7 +22,9 @@ import { manage, checkNote, flushNotes } from "./notes";
 import type { Doc, LibraryRequest } from "./model";
 import { join, basename } from "node:path";
 import { pathToFileURL } from "node:url";
-import { readdir, realpath, stat } from "node:fs/promises";
+import { Explorer } from "./explorer";
+import type { ExplorerRequest } from "./model";
+import { realpath, stat } from "node:fs/promises";
 import { Store, fingerprint, readDoc, writeDoc } from "./storage";
 import { Command, Session, Reply, createDoc, Edit } from "./model";
 import { restore, validate, groups, Workspace } from "./workspace";
@@ -89,8 +91,7 @@ async function detectChanges() {
     }
   }
 }
-const paths = new Map<string, string>();
-const pathIds = new Map<string, string>();
+let explorer: Explorer;
 const page = join(__dirname, "../dist/index.html");
 function overlay(t: Theme) {
   nativeTheme.themeSource = dark(t) ? "dark" : "light";
@@ -115,23 +116,6 @@ function schedule() {
       win.webContents.send("status", "No se pudo proteger el borrador");
     }
   }, 500);
-}
-async function list(root: string) {
-  const entries = (await readdir(root, { withFileTypes: true })).filter(
-    (e) => e.isFile() || e.isDirectory(),
-  );
-  return entries
-    .map((e) => {
-      const path = join(root, e.name);
-      const id = pathIds.get(path) ?? crypto.randomUUID();
-      paths.set(id, path);
-      pathIds.set(path, id);
-      return { name: e.name, id, folder: e.isDirectory() };
-    })
-    .sort(
-      (a, b) =>
-        Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name),
-    );
 }
 async function command(
   cmd: Command,
@@ -201,7 +185,7 @@ async function command(
     );
     return {};
   }
-  if (cmd === "session") return { session: state };
+  if (cmd === "session") return { session: state, entries: explorer.roots() };
   if (cmd === "recent") {
     const path = state.recent?.find((item) => item === id);
     if (!path || (await realpath(path)) !== path)
@@ -222,19 +206,14 @@ async function command(
     if (result.canceled) return {};
     const path = await realpath(result.filePaths[0]);
     if (cmd === "folder") {
-      paths.clear();
-      pathIds.clear();
+      explorer.add(path);
+      persist();
+      return { entries: explorer.roots() };
     }
-    if (cmd === "folder")
-      return { entries: await list(path), folder: basename(path) || path };
     await openFile(path);
-  } else if (cmd === "list" || cmd === "file") {
-    const path = paths.get(id ?? "");
-    if (!path || (await realpath(path)) !== path)
-      throw Error("Ruta inválida. Vuelve a abrir la carpeta.");
-    if (cmd === "list") return { entries: await list(path) };
-    await openFile(path);
-  } else if (cmd === "new") {
+  } else if (cmd === "list") return { entries: await explorer.list(id ?? "") };
+  else if (cmd === "file") await openFile(await explorer.resolve(id ?? ""));
+  else if (cmd === "new") {
     const next = createDoc();
     state.docs.push(next);
     state.active = next.id;
@@ -340,6 +319,7 @@ else
       Menu.setApplicationMenu(null);
       store = new Store(join(app.getPath("userData"), "session.sqlite"));
       state = store.load();
+      explorer = new Explorer(state);
       // Bad palette metadata should never prevent access to a recovered draft.
       if (state.workspace) {
         try {
@@ -467,6 +447,30 @@ else
           };
         }
       });
+      ipcMain.handle("explorer", async (event, request: ExplorerRequest) => {
+        if (
+          event.senderFrame !== win.webContents.mainFrame ||
+          event.senderFrame?.url !== pathToFileURL(page).href
+        )
+          return { error: "Origen inválido" };
+        if (busy) return { error: "Operación en curso" };
+        busy = true;
+        try {
+          await writing;
+          const changed = await explorer.change(win, request);
+          if (changed) persist();
+          return { session: state, entries: explorer.roots(), changed };
+        } catch (error) {
+          schedule();
+          return {
+            error: (error as Error).message,
+            session: state,
+            entries: explorer.roots(),
+          };
+        } finally {
+          busy = false;
+        }
+      });
       ipcMain.handle("library", async (event, request: LibraryRequest) => {
         if (
           event.senderFrame !== win.webContents.mainFrame ||
@@ -523,7 +527,12 @@ else
             win.setTitleBarOverlay(overlay(next));
           syncLayout(ws);
           // A crash immediately after switching tabs must restore the visible document.
-          if (active !== state.active || focus !== state.workspace?.focus) {
+          if (
+            active !== state.active ||
+            focus !== state.workspace?.focus ||
+            next.name !== previous.name ||
+            JSON.stringify(next.colors) !== JSON.stringify(previous.colors)
+          ) {
             try {
               persist();
             } catch {

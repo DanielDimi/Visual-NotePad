@@ -10,7 +10,6 @@ import {
   Plus,
   X,
   PanelTopClose,
-  BookOpen,
 } from "lucide-react";
 import type { Doc, Edit } from "../desktop-src/model";
 import {
@@ -40,52 +39,14 @@ export function FileIcon({ name }: { name: string }) {
     : FileText;
   return <Icon className={key} />;
 }
-export function Handle({
-  vertical,
-  resize,
-}: {
-  vertical: boolean;
-  resize: (fraction: number, pixels: number) => void;
-}) {
-  return (
-    <div
-      role="separator"
-      tabIndex={0}
-      aria-label={vertical ? "Ajustar ancho" : "Ajustar altura"}
-      onKeyDown={(e) => {
-        const keys = vertical
-          ? ["ArrowLeft", "ArrowRight"]
-          : ["ArrowUp", "ArrowDown"];
-        const index = keys.indexOf(e.key);
-        if (index < 0) return;
-        e.preventDefault();
-        const bounds = e.currentTarget.parentElement!.getBoundingClientRect();
-        const handle = e.currentTarget.getBoundingClientRect();
-        const size = vertical ? bounds.width : bounds.height;
-        const pixels =
-          (vertical ? handle.left - bounds.left : handle.top - bounds.top) +
-          (index ? 16 : -16);
-        resize(Math.min(0.95, Math.max(0.05, pixels / size)), pixels);
-      }}
-      aria-orientation={vertical ? "vertical" : "horizontal"}
-      className={vertical ? "handle vertical" : "handle horizontal"}
-      onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-      onPointerMove={(e) => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-        const bounds = e.currentTarget.parentElement!.getBoundingClientRect();
-        const pixels = vertical
-          ? e.clientX - bounds.left
-          : e.clientY - bounds.top;
-        resize(
-          Math.min(
-            0.95,
-            Math.max(0.05, pixels / (vertical ? bounds.width : bounds.height)),
-          ),
-          pixels,
-        );
-      }}
-    />
-  );
+import { Handle, tracks } from "./handle";
+export function minimum(panel: Panel): [number, number] {
+  if ("tabs" in panel) return [panel.mode === "split" ? 324 : 240, 180];
+  const [w, h] = minimum(panel.a),
+    [x, y] = minimum(panel.b);
+  return panel.axis === "row"
+    ? [w + x + 4, Math.max(h, y)]
+    : [Math.max(w, x), h + y + 4];
 }
 type Props = {
   fileDrop: (id: string, target: string, side: Zone, before?: string) => void;
@@ -101,16 +62,12 @@ export function Panels(props: Props) {
   const [over, setOver] = useState<Zone>();
   if ("axis" in panel) {
     const column = panel.axis === "column";
-    const template =
-      "minmax(" +
-      (column ? "110px" : "220px") +
-      ", " +
-      panel.ratio +
-      "fr) 4px minmax(" +
-      (column ? "110px" : "220px") +
-      ", " +
-      (1 - panel.ratio) +
-      "fr)";
+    const axis = column ? 1 : 0;
+    const template = tracks(
+      panel.ratio,
+      minimum(panel.a)[axis],
+      minimum(panel.b)[axis],
+    );
     return (
       <div
         className="split"
@@ -216,11 +173,7 @@ export function Panels(props: Props) {
                     })
                   }
                 >
-                  {d.library ? (
-                    <BookOpen className="noteKind" />
-                  ) : (
-                    <FileIcon name={d.name} />
-                  )}
+                  <FileIcon name={d.name} />
                   <span>{d.name}</span>
                   {d.issue && (
                     <b className="conflict" title={d.issue}>

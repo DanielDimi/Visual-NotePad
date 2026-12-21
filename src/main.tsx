@@ -1,22 +1,17 @@
-import {
-  choose,
-  selected,
-  dark,
-  presets,
-  type Theme,
-} from "../desktop-src/themes";
+import { EditorView } from "codemirror";
+import { selected, dark, type Theme } from "../desktop-src/themes";
 import { lazy, Suspense, type CSSProperties } from "react";
 const ThemeEditor = lazy(() => import("./themes"));
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { PanelLeft, FolderOpen, ArchiveRestore, Sun, Moon } from "lucide-react";
+import { PanelLeft, FolderOpen, ArchiveRestore } from "lucide-react";
 import type {
   Bridge,
   Session,
   Command,
   Edit,
   Entry,
-  LibraryRequest,
+  ExplorerRequest,
 } from "../desktop-src/model";
 import {
   groups,
@@ -25,9 +20,10 @@ import {
   type Zone,
   type Workspace,
 } from "../desktop-src/workspace";
-import { Panels, Handle } from "./panels";
+import { Handle } from "./handle";
+import { Panels, minimum } from "./panels";
 import { Tree } from "./tree";
-import { Library } from "./library";
+
 import { forget, language } from "./editor";
 import "./style.css";
 declare global {
@@ -45,7 +41,7 @@ function App() {
     set(next);
   }
   const [tree, treeSet] = useState<Entry[]>([]);
-  const [folder, setFolder] = useState("");
+
   const [error, warn] = useState("");
   const [status, report] = useState("");
   const [editing, editTheme] = useState(false);
@@ -63,11 +59,13 @@ function App() {
     });
   }
   function focusEditor() {
-    document
-      .querySelector<HTMLElement>(
-        'section.active .editor:not([hidden]) .cm-content, section.active .prose[contenteditable="plaintext-only"]',
-      )
-      ?.focus({ preventScroll: true });
+    const target = document.querySelector<HTMLElement>(
+      'section.active .editor:not([hidden]) .cm-content, section.active .prose[contenteditable="plaintext-only"]',
+    );
+    if (!target) return;
+    const view = EditorView.findFromDOM(target);
+    if (view) view.focus();
+    else target.focus({ preventScroll: true });
   }
   useLayoutEffect(() => {
     focusEditor();
@@ -104,9 +102,8 @@ function App() {
           requestAnimationFrame(() => forget(id));
       }
       if (reply.entries) {
-        if (ws?.hidden) update({ ...ws, hidden: false });
+        if (cmd === "folder" && ws?.hidden) update({ ...ws, hidden: false });
         treeSet(reply.entries);
-        setFolder(reply.folder ?? "");
       }
     } finally {
       root.inert = false;
@@ -122,24 +119,18 @@ function App() {
       } else focusEditor();
     }
   }
-  async function library(request: LibraryRequest) {
+  async function manage(request: ExplorerRequest) {
     const root = document.getElementById("root")!;
     if (root.inert) return false;
     root.inert = true;
     try {
-      const reply = await window.notes.library(request);
+      const reply = await window.notes.explorer(request);
       warn(reply.error ?? "");
-      if (reply.session) {
-        const next = reply.session;
-        accept(next);
-        for (const doc of session.docs)
-          if (!next.docs.some((d) => d.id === doc.id))
-            requestAnimationFrame(() => forget(doc.id));
-      }
-      return !reply.error;
+      if (reply.session) accept(reply.session);
+      if (reply.entries) treeSet(reply.entries);
+      return !!reply.changed;
     } finally {
       root.inert = false;
-      requestAnimationFrame(focusEditor);
     }
   }
   useEffect(() => {
@@ -251,12 +242,6 @@ function App() {
       )}
       <header>
         <strong>VNP</strong>
-        <Menus
-          advanced={() => editTheme(true)}
-          session={session}
-          update={update}
-          run={run}
-        />
         <button
           title="Explorador"
           aria-expanded={!ws.hidden}
@@ -265,13 +250,13 @@ function App() {
         >
           <PanelLeft />
         </button>
+        <Menus
+          advanced={() => editTheme(true)}
+          session={session}
+          update={update}
+          run={run}
+        />
         <i />
-        <button
-          title={ws.dark ? "Tema claro" : "Tema oscuro"}
-          onClick={() => update(choose(ws, presets[ws.dark ? 1 : 0]))}
-        >
-          {ws.dark ? <Sun /> : <Moon />}
-        </button>
       </header>
       {error && (
         <button className="error" onClick={() => warn("")}>
@@ -280,15 +265,19 @@ function App() {
       )}
       <main>
         <aside hidden={ws.hidden} style={{ width: ws.width }}>
-          <Library root={session.libraryRoot} run={library} />
           <h4>
-            <span title={folder}>{folder || "Explorador"}</span>
+            <span>Explorador</span>
             <button title="Abrir carpeta" onClick={() => run("folder")}>
               <FolderOpen />
             </button>
           </h4>
-          {folder ? (
-            <Tree entries={tree} open={(id) => run("file", id)} warn={warn} />
+          {tree.length ? (
+            <Tree
+              manage={manage}
+              entries={tree}
+              open={(id) => run("file", id)}
+              warn={warn}
+            />
           ) : (
             <button onClick={() => run("folder")}>
               <FolderOpen />
@@ -320,23 +309,27 @@ function App() {
             }
           />
         )}
-        <Panels
-          panel={ws.root}
-          ws={ws}
-          update={update}
-          docs={session.docs}
-          fileDrop={(...args) => run("file", args[0], args)}
-          run={run}
-          edit={edit}
-        />
+        <div className="workspace">
+          <div
+            style={{
+              minWidth: minimum(ws.root)[0],
+              minHeight: minimum(ws.root)[1],
+            }}
+          >
+            <Panels
+              panel={ws.root}
+              ws={ws}
+              update={update}
+              docs={session.docs}
+              fileDrop={(...args) => run("file", args[0], args)}
+              run={run}
+              edit={edit}
+            />
+          </div>
+        </div>
       </main>
       <footer role="status">
-        {doc && (
-          <span className={doc.library ? "noteKind" : ""}>
-            {doc.library ? "Biblioteca" : doc.path ? "Externo" : "Borrador"}{" "}
-            ·{" "}
-          </span>
-        )}
+        {doc && <span>{doc.path ? "Externo" : "Borrador"} · </span>}
         {doc?.issue && <span className="conflict">{doc.issue}</span>}
         {status ||
           (doc?.dirty

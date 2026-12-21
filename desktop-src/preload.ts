@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { Bridge } from "./model";
 const api: Bridge = {
+  explorer: (request) => ipcRenderer.invoke("explorer", request),
   theme: (action, theme) => ipcRenderer.invoke("theme", action, theme),
   library: (request) => ipcRenderer.invoke("library", request),
   fileState: (fn) => {

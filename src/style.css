@@ -169,7 +169,7 @@ aside {
   padding: 0 9px;
 }
 aside > button,
-.branch button {
+.tree button {
   width: 100%;
   padding: 5px;
   gap: 6px;
@@ -195,6 +195,15 @@ h4 span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.workspace {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+.workspace > div {
+  height: 100%;
+  display: flex;
 }
 .split,
 section {
@@ -299,6 +308,7 @@ kbd {
   flex: 1;
 }
 .surfaces {
+  overflow: hidden;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -404,60 +414,41 @@ footer {
 .drop.bottom {
   top: calc(50% + 17px);
 }
-.library {
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 5px;
-}
-.library h4 {
-  margin: 0;
-}
-.library h4 button:first-child {
-  font-weight: 600;
-}
-.search,
-.noteRow,
-.noteActions,
-.library form div {
-  display: flex;
-  align-items: center;
-}
-.library input,
-.library select {
-  width: 100%;
-  min-width: 0;
-  background: var(--bg);
-  color: inherit;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 5px;
-  font: inherit;
-}
-.library form {
-  margin: 5px 0;
-  background: var(--hover);
-  padding: 5px;
-  border-radius: 4px;
-}
-.noteRow button:first-child {
-  flex: 1;
-  min-width: 0;
-}
-.noteActions {
-  flex-wrap: wrap;
-  background: var(--hover);
-}
-.noteActions button {
-  font-size: 11px;
-}
-.noteKind {
-  color: var(--accent);
-}
-.conflict,
-.library small {
+.conflict {
   color: var(--warning);
   margin-right: 6px;
 }
 
 footer {
   gap: 4px;
+}
+
+.tree button:focus-visible,
+.tree button:focus {
+  background: var(--current);
+}
+.tree .cut {
+  opacity: 0.55;
+}
+.tree input {
+  width: 100%;
+  background: var(--bg);
+  color: inherit;
+  border: 1px solid var(--accent);
+  padding: 4px;
+}
+.treeMenu {
+  position: fixed;
+  z-index: 25;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 5px;
+  width: 185px;
+  max-height: 100vh;
+  overflow: auto;
+}
+.prose a[role="link"] {
+  cursor: pointer;
 }

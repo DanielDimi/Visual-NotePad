@@ -1,5 +1,11 @@
 # Historial de Visual NotePad
 
+## 1.0.1 · Windows x64
+
+- El explorador recuerda las carpetas y permite renombrar, mover, copiar, cortar, pegar y eliminar archivos y carpetas. Pide confirmación al eliminar o sobrescribir.
+- Markdown incorpora un separador ajustable y navegación por enlaces internos. Los grupos respetan tamaños mínimos incluso en divisiones anidadas.
+- El botón del explorador aparece a la izquierda de File. Se retiran la interfaz de Biblioteca y el acceso rápido claro/oscuro. La elección en View → Themes se guarda al aplicarla.
+
 ## 1.0.0 · Windows x64
 
 Primera versión estable del editor local de texto, código y Markdown. La aplicación incluye Electron y funciona sin instalar Node.js.

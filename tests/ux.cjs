@@ -88,7 +88,7 @@ async function run() {
     assert.equal(await zoom(), 1);
     await click("View", "Themes");
     await item("Visual Light").click();
-    await p.getByTitle("Tema oscuro").waitFor();
+    await p.locator(".app:not(.dark)").waitFor();
     await click("File", "New File");
     await p.locator(".cm-content").waitFor();
     await click("View", "Markdown Split");

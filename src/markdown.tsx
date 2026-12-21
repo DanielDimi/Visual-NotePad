@@ -265,6 +265,48 @@ export default function Markdown({ source, id, view, visual }: Props) {
       document.removeEventListener("mousedown", outside, true);
     };
   }, [source, visual, view]);
+
+  function navigate(url: string) {
+    const root = ref.current!;
+    let fragment: string;
+    try {
+      fragment = decodeURIComponent(url.slice(1))
+        .toLowerCase()
+        .normalize("NFC");
+    } catch {
+      return;
+    }
+    if (!fragment) {
+      root.scrollTop = 0;
+      return;
+    }
+    const targets = new Map<string, HTMLElement>();
+    for (const h of root.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6")) {
+      const text = h.textContent.trim().toLowerCase().normalize("NFC");
+      const explicit = text.match(/\{#([^}]+)\}$/)?.[1];
+      const base = text
+        .replace(/\s*\{#[^}]+\}$/, "")
+        .replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "")
+        .replace(/\s/g, "-");
+      let slug = base;
+      for (let i = 1; targets.has(slug); i++) slug = base + "-" + i;
+      targets.set(slug, h);
+      if (explicit) targets.set(explicit, h);
+    }
+    const simplify = (s: string) =>
+      s
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .replace(/[-\s]+/g, "-");
+    const target =
+      targets.get(fragment) ??
+      Array.from(targets).find(
+        ([key]) => simplify(key) === simplify(fragment),
+      )?.[1];
+    if (target)
+      root.scrollTop +=
+        target.getBoundingClientRect().top - root.getBoundingClientRect().top;
+  }
   function render(n: RootContent): ReactNode {
     const start = n.position?.start.offset ?? 0;
     const raw = source.slice(start, n.position?.end.offset);
@@ -395,16 +437,30 @@ export default function Markdown({ source, id, view, visual }: Props) {
       case "tableCell":
         return children;
       case "link":
-      case "linkReference":
+      case "linkReference": {
+        const url =
+          n.type === "link" ? n.url : definitions.get(n.identifier)?.url;
+        if (!url?.startsWith("#")) return <a title={url}>{children}</a>;
         return (
           <a
-            title={
-              n.type === "link" ? n.url : definitions.get(n.identifier)?.url
-            }
+            title={url}
+            role="link"
+            tabIndex={0}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate(url);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                navigate(url);
+              }
+            }}
           >
             {children}
           </a>
         );
+      }
       case "image":
       case "imageReference":
         return (

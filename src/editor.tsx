@@ -1,3 +1,4 @@
+import { Handle, tracks } from "./handle";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 const coloring = syntaxHighlighting(
@@ -86,6 +87,7 @@ export function Editor({
   setMode: (mode: Mode) => void;
 }) {
   const markdown = language(doc.name) === "md" || !doc.path;
+  const [ratio, resize] = useState(0.5);
   const current = markdown ? mode : "code";
   const [instance, attach] = useState<EditorView>();
   const [source, refresh] = useState("");
@@ -180,8 +182,20 @@ export function Editor({
           ))}
         </div>
       )}
-      <div className="surfaces">
+      <div
+        className="surfaces"
+        style={
+          current === "split"
+            ? {
+                display: "grid",
+                gridTemplateColumns: tracks(ratio, 160, 160),
+                gridTemplateRows: "minmax(0, 1fr)",
+              }
+            : undefined
+        }
+      >
         <div className="editor" hidden={current === "visual"} ref={ref} />
+        {current === "split" && <Handle vertical resize={resize} />}
         {current !== "code" && instance && (
           <MarkdownBoundary>
             <Suspense fallback={<small>Cargando Markdown…</small>}>
